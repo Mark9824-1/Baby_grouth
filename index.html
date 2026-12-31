@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2563EB">
+<title>宝宝成长记 · 离线版</title>
+<style>
+:root{--primary:#2563EB;--primary-light:#DBEAFE;--text:#1E293B;--sub:#64748B;--muted:#94A3B8;--bg:#F8FAFC;--border:#E2E8F0;--danger:#DC2626}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;font-size:15px;line-height:1.5}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--border);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sub{font-size:11px;color:var(--muted)}
+main{padding:14px 14px 24px}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 12px rgba(15,23,42,.04)}
+.card-title{font-size:16px;font-weight:600;margin:0 0 12px}
+.row{display:flex;align-items:center;min-height:46px;border-bottom:1px solid #F1F5F9;gap:8px}
+.row:last-child{border-bottom:none}
+.label{width:96px;flex-shrink:0;color:#334155;font-size:14px}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--text);border:none;background:transparent;outline:none;min-width:0}
+input[type=text],input[type=number],input[type=date],input[type=time]{flex:1;text-align:right;padding:8px 0}
+textarea{width:100%;background:#F8FAFC;border-radius:10px;padding:10px 12px;height:96px;resize:vertical}
+input[type=date],input[type=time]{appearance:none;-webkit-appearance:none}
+.btn{display:block;width:100%;border:none;border-radius:12px;height:46px;font-size:15px;font-weight:600;text-align:center;line-height:46px;cursor:pointer}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-ghost{background:#EFF6FF;color:var(--primary)}
+.btn-danger{background:#FEF2F2;color:var(--danger);margin-top:10px}
+.btn-sm{display:inline-block;width:auto;height:32px;line-height:32px;padding:0 12px;font-size:12px;border-radius:8px;border:none;background:#EFF6FF;color:var(--primary);font-weight:600}
+.muted{color:var(--sub);font-size:13px}
+.tiny{color:var(--muted);font-size:11px}
+.divider{height:1px;background:var(--border);margin:14px 0}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:14px 4px 10px}
+.section-title{font-size:16px;font-weight:600}
+.link{color:var(--primary);font-size:13px;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 2px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;padding:7px 14px;border-radius:18px;background:#fff;color:var(--sub);font-size:13px;border:1px solid var(--border);cursor:pointer}
+.chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.tabs{display:flex;background:#F1F5F9;border-radius:12px;padding:4px;margin-bottom:12px}
+.tab{flex:1;text-align:center;padding:9px 0;border-radius:9px;font-size:14px;color:var(--sub);cursor:pointer}
+.tab.active{background:#fff;color:var(--primary);font-weight:600;box-shadow:0 1px 4px rgba(15,23,42,.07)}
+.avatar{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;flex-shrink:0;background:linear-gradient(135deg,#60A5FA,#2563EB);color:#fff;margin-right:12px}
+.baby-row{display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #F1F5F9;cursor:pointer}
+.baby-row:last-child{border-bottom:none}
+.baby-name{font-size:16px;font-weight:600}
+.tag{display:inline-block;font-size:11px;background:#DBEAFE;color:var(--primary);padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:middle}
+.today-grid{display:flex}
+.today-item{flex:1;text-align:center;border-right:1px solid #F1F5F9}
+.today-item:last-child{border-right:none}
+.today-num{font-size:22px;font-weight:700;color:var(--primary);display:block}
+.today-label{font-size:11px;color:var(--sub)}
+.measure-tags{display:flex;gap:8px;margin-bottom:12px}
+.measure-tag{flex:1;background:#F8FAFC;border-radius:10px;padding:9px 4px;text-align:center}
+.measure-tag .v{font-size:15px;font-weight:600;display:block;margin:2px 0}
+.pill{font-size:11px;background:#DBEAFE;color:var(--primary);padding:2px 7px;border-radius:5px;display:inline-block}
+canvas{width:100%;display:block}
+.entry{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #F1F5F9;cursor:pointer}
+.entry:last-child{border-bottom:none}
+.entry-badge{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0}
+.entry-body{flex:1;min-width:0}
+.entry-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.entry-type{font-size:14px;font-weight:600}
+.entry-time{font-size:11px;color:var(--muted);flex-shrink:0}
+.entry-desc{font-size:14px;word-break:break-word;margin-top:3px}
+.entry-tag{display:inline-block;margin-top:6px;padding:3px 8px;border-radius:6px;background:#EFF6FF;color:var(--primary);font-size:11px}
+.entry-note{font-size:12px;color:var(--sub);margin-top:4px;word-break:break-word}
+.blank{text-align:center;color:var(--muted);padding:28px 10px;font-size:14px}
+.option-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.opt{padding:7px 14px;border-radius:10px;background:#F1F5F9;color:var(--sub);font-size:13px;cursor:pointer}
+.opt.active{background:#DBEAFE;color:var(--primary);font-weight:600}
+.preview{background:#EFF6FF;border-radius:10px;padding:12px;margin-top:12px;font-size:13px}
+.preview-row{display:flex;justify-content:space-between;padding:3px 0}
+.preview-row b{color:var(--primary)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:11px;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.l-solid{width:18px;height:3px;background:var(--primary);display:inline-block}
+.l-dash{width:18px;border-top:2px dashed #60A5FA;display:inline-block}
+.l-box{width:16px;height:11px;border-radius:3px;background:rgba(37,99,235,.18);display:inline-block}
+.ref-grid{display:flex}
+.ref-item{flex:1;text-align:center}
+.ref-key{font-size:11px;color:var(--muted);display:block}
+.ref-val{font-size:14px;font-weight:600}
+.result{display:flex;justify-content:space-between;align-items:center}
+.result-num{font-size:32px;font-weight:700;color:var(--primary)}
+.result-side{text-align:right}
+nav.tabbar{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;background:#fff;border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);max-width:560px;margin:0 auto}
+nav.tabbar div{flex:1;text-align:center;padding:10px 0 8px;font-size:11px;color:var(--muted);cursor:pointer}
+nav.tabbar div.active{color:var(--primary);font-weight:600}
+nav.tabbar .ico{display:block;font-size:17px;line-height:1.3;font-weight:600}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(15,23,42,.88);color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99;white-space:nowrap}
+#toast.show{opacity:1}
+.disclaimer{font-size:11px;color:var(--muted);text-align:center;line-height:1.6;padding:4px 8px}
+.out-range{background:#FEF3C7;color:#92400E;padding:8px 10px;border-radius:8px;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>宝宝成长记</h1><span class="sub">离线版 · 数据仅存本机</span></header>
+  <main id="view"></main>
+  <nav class="tabbar" id="tabbar"></nav>
+</div>
+<div id="toast"></div>
+<script>
+const WST_STANDARDS = {"weight":{"boy":[[0,2.8,3.0,3.2,3.5,3.7,4.0,4.2],[1,3.7,3.9,4.2,4.6,4.9,5.2,5.6],[2,4.7,5.0,5.4,5.8,6.2,6.7,7.1],[3,5.5,5.9,6.3,6.8,7.3,7.8,8.3],[4,6.1,6.5,7.0,7.5,8.1,8.6,9.2],[5,6.6,7.0,7.5,8.0,8.6,9.2,9.8],[6,6.9,7.4,7.9,8.4,9.1,9.7,10.3],[7,7.2,7.7,8.2,8.8,9.5,10.1,10.8],[8,7.5,8.0,8.5,9.1,9.8,10.4,11.1],[9,7.7,8.2,8.7,9.4,10.1,10.8,11.5],[10,7.9,8.4,9.0,9.6,10.3,11.0,11.8],[11,8.1,8.6,9.2,9.8,10.6,11.3,12.0],[12,8.3,8.8,9.4,10.1,10.8,11.5,12.3],[13,8.4,9.0,9.6,10.3,11.0,11.7,12.5],[14,8.6,9.2,9.7,10.5,11.2,12.0,12.8],[15,8.8,9.3,9.9,10.7,11.4,12.2,13.0],[16,9.0,9.5,10.1,10.9,11.7,12.4,13.3],[17,9.1,9.7,10.3,11.1,11.9,12.7,13.5],[18,9.3,9.9,10.5,11.3,12.1,12.9,13.8],[19,9.5,10.1,10.7,11.5,12.3,13.2,14.0],[20,9.7,10.3,10.9,11.7,12.6,13.4,14.3],[21,9.8,10.5,11.1,11.9,12.8,13.7,14.6],[22,10.0,10.6,11.3,12.2,13.0,13.9,14.8],[23,10.2,10.8,11.5,12.4,13.3,14.2,15.1],[24,10.4,11.0,11.7,12.6,13.5,14.4,15.4],[27,10.8,11.5,12.2,13.1,14.1,15.1,16.1],[30,11.2,12.0,12.7,13.7,14.7,15.7,16.7],[33,11.6,12.4,13.2,14.2,15.2,16.3,17.4],[36,12.0,12.8,13.6,14.6,15.8,16.9,18.0],[39,12.4,13.2,14.1,15.2,16.3,17.5,18.7],[42,12.8,13.7,14.6,15.7,16.9,18.1,19.4],[45,13.2,14.1,15.1,16.2,17.5,18.7,20.1],[48,13.6,14.5,15.5,16.7,18.1,19.4,20.8],[51,14.0,15.0,16.0,17.3,18.7,20.1,21.6],[54,14.5,15.4,16.5,17.9,19.3,20.8,22.4],[57,14.9,15.9,17.1,18.4,20.0,21.6,23.3],[60,15.3,16.4,17.6,19.1,20.7,22.4,24.2],[63,15.8,16.9,18.1,19.7,21.4,23.2,25.1],[66,16.2,17.4,18.7,20.3,22.2,24.0,26.0],[69,16.6,17.9,19.3,21.0,22.9,24.8,27.0],[72,17.1,18.3,19.8,21.6,23.6,25.7,27.9],[75,17.5,18.8,20.3,22.2,24.3,26.5,28.9],[78,17.8,19.2,20.8,22.8,25.0,27.3,29.8],[81,18.2,19.7,21.3,23.4,25.7,28.0,30.6]],"girl":[[0,2.7,2.9,3.1,3.3,3.6,3.8,4.1],[1,3.5,3.7,4.0,4.3,4.6,4.9,5.3],[2,4.4,4.7,5.0,5.4,5.8,6.2,6.6],[3,5.1,5.4,5.8,6.2,6.7,7.2,7.6],[4,5.6,6.0,6.4,6.9,7.4,7.9,8.4],[5,6.0,6.4,6.9,7.4,7.9,8.5,9.1],[6,6.4,6.8,7.2,7.8,8.4,9.0,9.6],[7,6.7,7.1,7.6,8.1,8.8,9.4,10.0],[8,6.9,7.4,7.9,8.4,9.1,9.7,10.4],[9,7.2,7.6,8.1,8.7,9.4,10.0,10.8],[10,7.4,7.8,8.3,9.0,9.6,10.3,11.1],[11,7.6,8.0,8.6,9.2,9.9,10.6,11.4],[12,7.7,8.2,8.8,9.4,10.1,10.9,11.6],[13,7.9,8.4,9.0,9.6,10.4,11.1,11.9],[14,8.1,8.6,9.2,9.8,10.6,11.3,12.2],[15,8.3,8.8,9.3,10.0,10.8,11.6,12.4],[16,8.4,9.0,9.5,10.3,11.0,11.8,12.7],[17,8.6,9.1,9.7,10.5,11.3,12.1,12.9],[18,8.8,9.3,9.9,10.7,11.5,12.3,13.2],[19,9.0,9.5,10.1,10.9,11.7,12.6,13.5],[20,9.1,9.7,10.3,11.1,12.0,12.8,13.8],[21,9.3,9.9,10.5,11.3,12.2,13.1,14.0],[22,9.5,10.1,10.7,11.5,12.4,13.3,14.3],[23,9.7,10.3,10.9,11.7,12.6,13.6,14.6],[24,9.8,10.4,11.1,11.9,12.9,13.8,14.8],[27,10.3,10.9,11.6,12.5,13.5,14.4,15.5],[30,10.7,11.4,12.1,13.0,14.1,15.1,16.2],[33,11.1,11.8,12.6,13.6,14.6,15.7,16.9],[36,11.5,12.3,13.1,14.1,15.3,16.4,17.7],[39,12.0,12.7,13.6,14.7,15.9,17.1,18.4],[42,12.4,13.2,14.1,15.2,16.4,17.7,19.1],[45,12.8,13.6,14.5,15.7,17.0,18.3,19.8],[48,13.1,14.0,15.0,16.2,17.6,18.9,20.5],[51,13.5,14.4,15.4,16.7,18.1,19.6,21.1],[54,13.9,14.8,15.9,17.2,18.7,20.2,21.9],[57,14.3,15.3,16.4,17.8,19.3,20.9,22.6],[60,14.7,15.8,16.9,18.4,20.0,21.6,23.4],[63,15.1,16.2,17.5,19.0,20.7,22.4,24.3],[66,15.5,16.7,18.0,19.6,21.4,23.2,25.1],[69,15.9,17.1,18.5,20.2,22.0,23.9,26.0],[72,16.3,17.6,19.0,20.7,22.7,24.7,26.8],[75,16.7,18.0,19.5,21.3,23.3,25.4,27.6],[78,17.0,18.4,19.9,21.8,24.0,26.1,28.5],[81,17.4,18.8,20.4,22.4,24.6,26.8,29.3]]},"height":{"boy":[[0,47.6,48.7,49.9,51.2,52.5,53.6,54.8],[1,51.3,52.5,53.8,55.1,56.5,57.7,59.0],[2,54.9,56.2,57.5,59.0,60.4,61.7,63.0],[3,58.0,59.4,60.7,62.2,63.7,65.1,66.4],[4,60.5,61.9,63.3,64.8,66.4,67.8,69.1],[5,62.5,63.9,65.4,66.9,68.5,69.9,71.3],[6,64.2,65.7,67.1,68.7,70.3,71.8,73.2],[7,65.7,67.2,68.7,70.3,71.9,73.4,74.9],[8,67.1,68.6,70.1,71.7,73.4,74.9,76.4],[9,68.3,69.8,71.4,73.1,74.7,76.3,77.8],[10,69.5,71.0,72.6,74.3,76.0,77.6,79.1],[11,70.7,72.2,73.8,75.5,77.3,78.8,80.4],[12,71.7,73.3,74.9,76.7,78.5,80.1,81.6],[13,72.8,74.4,76.0,77.8,79.6,81.2,82.8],[14,73.8,75.4,77.1,78.9,80.7,82.4,84.0],[15,74.8,76.5,78.1,80.0,81.8,83.5,85.1],[16,75.8,77.5,79.2,81.0,82.9,84.6,86.3],[17,76.8,78.5,80.2,82.1,84.0,85.7,87.4],[18,77.7,79.4,81.2,83.1,85.0,86.8,88.5],[19,78.6,80.4,82.1,84.1,86.1,87.8,89.6],[20,79.6,81.3,83.1,85.1,87.1,88.9,90.6],[21,80.5,82.3,84.1,86.1,88.1,89.9,91.7],[22,81.4,83.2,85.0,87.0,89.1,90.9,92.7],[23,82.2,84.1,85.9,88.0,90.0,91.9,93.7],[24,82.4,84.2,86.1,88.2,90.3,92.2,94.0],[27,84.8,86.7,88.6,90.8,93.0,94.9,96.8],[30,87.0,88.9,91.0,93.2,95.4,97.4,99.4],[33,89.0,91.0,93.1,95.4,97.7,99.8,101.8],[36,90.9,93.0,95.1,97.5,99.9,102.0,104.1],[39,92.7,94.8,97.0,99.5,101.9,104.1,106.2],[42,94.4,96.6,98.8,101.3,103.8,106.1,108.3],[45,96.0,98.3,100.6,103.1,105.7,108.0,110.2],[48,97.6,99.9,102.3,104.9,107.5,109.8,112.2],[51,99.2,101.6,104.0,106.6,109.3,111.7,114.1],[54,100.8,103.2,105.7,108.4,111.1,113.6,116.0],[57,102.4,104.9,107.4,110.2,113.0,115.5,117.9],[60,104.1,106.6,109.1,112.0,114.8,117.4,119.9],[63,105.7,108.2,110.9,113.7,116.6,119.2,121.8],[66,107.2,109.9,112.5,115.5,118.4,121.1,123.7],[69,108.8,111.4,114.1,117.1,120.2,122.9,125.5],[72,110.3,113.0,115.7,118.8,121.9,124.6,127.3],[75,111.7,114.5,117.3,120.4,123.5,126.3,129.1],[78,113.1,116.0,118.8,122.0,125.2,128.0,130.8],[81,114.5,117.4,120.3,123.5,126.7,129.6,132.5]],"girl":[[0,46.8,47.9,49.1,50.3,51.6,52.7,53.8],[1,50.4,51.6,52.8,54.1,55.4,56.6,57.8],[2,53.8,55.0,56.3,57.7,59.1,60.4,61.6],[3,56.7,58.0,59.3,60.8,62.2,63.5,64.8],[4,59.1,60.4,61.7,63.3,64.8,66.1,67.4],[5,61.0,62.4,63.8,65.3,66.9,68.2,69.6],[6,62.7,64.1,65.5,67.1,68.7,70.1,71.5],[7,64.2,65.6,67.1,68.7,70.3,71.7,73.1],[8,65.6,67.0,68.5,70.1,71.7,73.2,74.7],[9,66.8,68.3,69.8,71.5,73.1,74.6,76.1],[10,68.1,69.6,71.1,72.8,74.5,76.0,77.5],[11,69.2,70.8,72.3,74.0,75.7,77.3,78.8],[12,70.4,71.9,73.5,75.2,77.0,78.6,80.1],[13,71.4,73.0,74.6,76.4,78.2,79.8,81.4],[14,72.5,74.1,75.7,77.5,79.3,81.0,82.6],[15,73.5,75.2,76.8,78.6,80.5,82.1,83.8],[16,74.6,76.2,77.9,79.7,81.6,83.3,84.9],[17,75.5,77.2,78.9,80.8,82.7,84.4,86.1],[18,76.5,78.2,79.9,81.9,83.8,85.5,87.2],[19,77.5,79.2,80.9,82.9,84.8,86.6,88.3],[20,78.4,80.2,81.9,83.9,85.9,87.6,89.4],[21,79.3,81.1,82.9,84.9,86.9,88.7,90.4],[22,80.2,82.0,83.8,85.8,87.9,89.7,91.5],[23,81.1,82.9,84.7,86.8,88.8,90.7,92.5],[24,81.2,83.0,84.9,87.0,89.1,90.9,92.8],[27,83.6,85.5,87.4,89.5,91.7,93.6,95.5],[30,85.7,87.7,89.7,91.9,94.1,96.1,98.1],[33,87.7,89.8,91.8,94.1,96.4,98.4,100.5],[36,89.7,91.8,93.9,96.2,98.5,100.7,102.7],[39,91.5,93.6,95.8,98.2,100.6,102.8,104.9],[42,93.2,95.4,97.6,100.1,102.5,104.8,106.9],[45,94.9,97.1,99.4,101.9,104.4,106.7,108.9],[48,96.5,98.8,101.1,103.7,106.3,108.6,110.9],[51,98.1,100.4,102.8,105.4,108.1,110.4,112.8],[54,99.7,102.1,104.5,107.2,109.9,112.3,114.7],[57,101.3,103.8,106.2,109.0,111.8,114.2,116.7],[60,103.0,105.5,108.0,110.8,113.6,116.1,118.6],[63,104.6,107.1,109.7,112.6,115.4,118.0,120.6],[66,106.1,108.7,111.3,114.3,117.2,119.8,122.4],[69,107.6,110.3,112.9,115.9,118.9,121.6,124.2],[72,109.0,111.7,114.5,117.5,120.6,123.3,126.0],[75,110.4,113.2,116.0,119.1,122.2,124.9,127.7],[78,111.8,114.6,117.4,120.6,123.7,126.6,129.4],[81,113.2,116.0,118.9,122.1,125.3,128.2,131.0]]},"head":{"boy":[[0,31.9,32.7,33.4,34.3,35.2,36.0,36.8],[1,34.8,35.5,36.2,37.0,37.8,38.5,39.2],[2,36.9,37.6,38.3,39.1,39.9,40.6,41.3],[3,38.3,39.0,39.7,40.5,41.3,42.0,42.7],[4,39.4,40.1,40.8,41.6,42.4,43.1,43.9],[5,40.3,41.0,41.7,42.5,43.4,44.1,44.9],[6,41.1,41.8,42.5,43.4,44.2,44.9,45.7],[7,41.8,42.5,43.2,44.0,44.9,45.6,46.4],[8,42.4,43.1,43.8,44.6,45.5,46.2,47.0],[9,42.8,43.5,44.3,45.1,46.0,46.7,47.5],[10,43.2,43.9,44.7,45.5,46.4,47.1,47.9],[11,43.6,44.3,45.0,45.8,46.7,47.5,48.3],[12,43.8,44.6,45.3,46.1,47.0,47.8,48.6],[13,44.1,44.8,45.5,46.4,47.2,48.0,48.8],[14,44.3,45.0,45.8,46.6,47.5,48.2,49.0],[15,44.5,45.2,46.0,46.8,47.7,48.5,49.3],[16,44.7,45.4,46.2,47.0,47.9,48.7,49.4],[17,44.9,45.6,46.3,47.2,48.0,48.8,49.6],[18,45.1,45.8,46.5,47.4,48.2,49.0,49.8],[19,45.2,46.0,46.7,47.5,48.4,49.2,50.0],[20,45.4,46.1,46.9,47.7,48.6,49.4,50.2],[21,45.6,46.3,47.0,47.9,48.8,49.6,50.4],[22,45.7,46.5,47.2,48.1,48.9,49.7,50.5],[23,45.9,46.6,47.4,48.2,49.1,49.9,50.7],[24,46.0,46.7,47.5,48.3,49.2,50.0,50.8],[27,46.3,47.1,47.8,48.7,49.5,50.4,51.2],[30,46.6,47.3,48.1,48.9,49.8,50.6,51.5],[33,46.8,47.5,48.3,49.2,50.0,50.9,51.7],[36,47.0,47.7,48.5,49.3,50.2,51.1,51.9]],"girl":[[0,31.5,32.3,33.1,33.9,34.8,35.6,36.3],[1,34.2,34.9,35.6,36.3,37.1,37.8,38.5],[2,36.2,36.8,37.5,38.2,39.0,39.6,40.3],[3,37.5,38.1,38.8,39.5,40.3,41.0,41.6],[4,38.5,39.1,39.8,40.6,41.4,42.1,42.7],[5,39.3,40.0,40.7,41.5,42.3,43.0,43.7],[6,40.0,40.7,41.4,42.2,43.0,43.8,44.5],[7,40.7,41.4,42.1,42.9,43.7,44.5,45.2],[8,41.2,42.0,42.7,43.5,44.3,45.0,45.8],[9,41.7,42.4,43.2,44.0,44.8,45.6,46.3],[10,42.1,42.9,43.6,44.4,45.2,46.0,46.8],[11,42.5,43.2,44.0,44.8,45.6,46.4,47.1],[12,42.8,43.5,44.3,45.1,45.9,46.7,47.5],[13,43.1,43.8,44.5,45.4,46.2,47.0,47.8],[14,43.3,44.1,44.8,45.6,46.5,47.3,48.0],[15,43.5,44.3,45.0,45.9,46.7,47.5,48.3],[16,43.7,44.5,45.2,46.1,46.9,47.7,48.5],[17,43.9,44.6,45.4,46.2,47.1,47.9,48.7],[18,44.1,44.8,45.6,46.4,47.3,48.1,48.8],[19,44.2,45.0,45.7,46.6,47.4,48.2,49.0],[20,44.4,45.1,45.9,46.7,47.6,48.4,49.2],[21,44.6,45.3,46.1,46.9,47.8,48.6,49.4],[22,44.7,45.4,46.2,47.1,47.9,48.7,49.5],[23,44.8,45.6,46.3,47.2,48.1,48.9,49.7],[24,45.0,45.7,46.5,47.3,48.2,49.0,49.8],[27,45.3,46.0,46.8,47.6,48.5,49.3,50.2],[30,45.5,46.3,47.1,47.9,48.8,49.7,50.5],[33,45.8,46.6,47.3,48.2,49.1,49.9,50.8],[36,46.1,46.8,47.6,48.5,49.4,50.3,51.1]]}};
+
+/* ---------- 工具：日期 ---------- */
+const DAYS_PER_MONTH = 30.4375;
+const pad = n => n < 10 ? '0' + n : '' + n;
+const fmtDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmtTime = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const parseDate = s => { const p = String(s).split('-').map(Number); return new Date(p[0], (p[1]||1)-1, p[2]||1); };
+const diffDays = (a,b) => Math.round((parseDate(b) - parseDate(a)) / 86400000);
+const monthAge = (birthday, date) => birthday && date ? Math.max(0, diffDays(birthday, date) / DAYS_PER_MONTH) : 0;
+function fmtMonthAge(m){
+  if(m < 1) return Math.max(0, Math.round(m * DAYS_PER_MONTH)) + '天';
+  if(m < 12){ const mo = Math.floor(m), d = Math.round((m-mo)*DAYS_PER_MONTH); return d>0 ? `${mo}个月${d}天` : `${mo}个月`; }
+  const y = Math.floor(m/12), mo = Math.floor(m%12); return mo>0 ? `${y}岁${mo}个月` : `${y}岁`;
+}
+function fmtDuration(mins){ const m=Math.max(0,Math.round(mins||0)), h=Math.floor(m/60), r=m%60; return h===0?`${r}分钟`:(r===0?`${h}小时`:`${h}小时${r}分`); }
+function durationBetween(a,b){ const t=s=>{const [h,m]=String(s||'').split(':').map(Number);return (h||0)*60+(m||0);}; let d=t(b)-t(a); if(d<=0) d+=1440; return d; }
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 工具：WS/T 423—2022 ---------- */
+const METRICS = { height:{label:'身长/身高',short:'身高',unit:'cm'}, weight:{label:'体重',short:'体重',unit:'kg'}, head:{label:'头围',short:'头围',unit:'cm'} };
+const PERCS = [{key:'p3',p:3},{key:'p10',p:10},{key:'p25',p:25},{key:'p50',p:50},{key:'p75',p:75},{key:'p90',p:90},{key:'p97',p:97}];
+const MAX_MONTH = { height:81, weight:81, head:36 };
+const TYPES = {
+  measure:{label:'生长测量',abbr:'测',color:'#2563EB',bg:'#DBEAFE'},
+  feed:{label:'喂养',abbr:'喂',color:'#D97706',bg:'#FEF3C7'},
+  sleep:{label:'睡眠',abbr:'睡',color:'#7C3AED',bg:'#EDE9FE'},
+  diaper:{label:'换尿布',abbr:'尿',color:'#059669',bg:'#D1FAE5'},
+  vaccine:{label:'疫苗/体检',abbr:'疫',color:'#DC2626',bg:'#FEE2E2'},
+  milestone:{label:'里程碑',abbr:'里',color:'#DB2777',bg:'#FCE7F3'},
+  note:{label:'随手记',abbr:'记',color:'#475569',bg:'#E2E8F0'}
+};
+const FEED_TYPES={breast:'母乳',formula:'配方奶',solid:'辅食'};
+const DIAPER_TYPES={pee:'小便',poop:'大便',both:'小便+大便'};
+const MILESTONE_PRESETS=['第一次抬头','第一次翻身','能独坐','开始爬行','第一次站立','第一次迈步','第一颗乳牙','第一次叫爸爸妈妈','第一次笑出声'];
+const VACCINE_PRESETS=['乙肝疫苗','卡介苗','脊灰疫苗','百白破疫苗','麻腮风疫苗','乙脑疫苗','流脑疫苗','常规体检'];
+
+function getRefValues(metric, gender, month){
+  const table = WST_STANDARDS[metric] && WST_STANDARDS[metric][gender];
+  if(!table) return null;
+  const maxM = MAX_MONTH[metric] || table[table.length-1][0];
+  const m = Math.max(0, Math.min(maxM, month));
+  let lo=table[0], hi=table[table.length-1];
+  for(let i=0;i<table.length-1;i++){ if(m>=table[i][0] && m<=table[i+1][0]){ lo=table[i]; hi=table[i+1]; break; } }
+  const ratio = hi[0]===lo[0] ? 0 : (m-lo[0])/(hi[0]-lo[0]);
+  const refs={};
+  PERCS.forEach((it,idx)=>{ refs[it.key] = Math.round((lo[idx+1]+(hi[idx+1]-lo[idx+1])*ratio)*100)/100; });
+  return { refs, outOfRange: month > maxM };
+}
+function valueToPercentile(refs, value){
+  const a = PERCS.map(it=>({p:it.p, v:refs[it.key]}));
+  if(value<=a[0].v){ const s=a[0].v-(a[1].v-a[0].v)*2.5; return Math.max(0,Math.min(3,(s>0?(value-s)/(a[0].v-s):0)*3)); }
+  if(value>=a[6].v){ const l=a[6],prev=a[5],s=l.v+(l.v-prev.v)*2.5; return Math.max(97,Math.min(100,97+(s>l.v?(value-l.v)/(s-l.v):0)*3)); }
+  for(let i=0;i<6;i++){ if(value>=a[i].v && value<=a[i+1].v) return a[i].p+(value-a[i].v)/(a[i+1].v-a[i].v)*(a[i+1].p-a[i].p); }
+  return 50;
+}
+function levelOf(p){ return p>=97?'上':(p>=75?'中上':(p>=25?'中':(p>=3?'中下':'下'))); }
+function evaluate(metric, gender, month, value){
+  const r=getRefValues(metric,gender,month);
+  if(!r || !(value>0)) return null;
+  const percentile=Math.round(valueToPercentile(r.refs,value)*10)/10;
+  return { percentile, level:r.outOfRange?'超出标准范围':levelOf(percentile), refs:r.refs, outOfRange:r.outOfRange };
+}
+function evaluateRecord(rec, baby){
+  if(!rec||!baby||!rec.date) return {month:0};
+  const month=monthAge(baby.birthday,rec.date), out={month};
+  ['height','weight','head'].forEach(k=>{ if(Number(rec[k])>0) out[k]=evaluate(k,baby.gender,month,Number(rec[k])); });
+  return out;
+}
+function getRefSeries(metric,gender,maxMonth){
+  const cap=Math.min(maxMonth,MAX_MONTH[metric]||81), series={};
+  PERCS.forEach(it=>series[it.key]=[]);
+  for(let m=0;m<=cap;m++){ const r=getRefValues(metric,gender,m); if(!r)continue; PERCS.forEach(it=>series[it.key].push({month:m,value:r.refs[it.key]})); }
+  return series;
+}
+function describeEntry(e){
+  if(!e) return '';
+  switch(e.type){
+    case 'measure': { const p=[]; if(+e.height>0)p.push(`身高 ${(+e.height).toFixed(1)}cm`); if(+e.weight>0)p.push(`体重 ${(+e.weight).toFixed(2)}kg`); if(+e.head>0)p.push(`头围 ${(+e.head).toFixed(1)}cm`); return p.join(' · ')||'生长测量'; }
+    case 'feed': { const s=[]; if(+e.amount>0)s.push(`${+e.amount}ml`); if(+e.duration>0)s.push(`${+e.duration}分钟`); if(e.food)s.push(e.food); return (FEED_TYPES[e.feedType]||'喂养')+(s.length?' · '+s.join(' / '):''); }
+    case 'sleep': return e.startTime&&e.endTime ? `睡眠 ${fmtDuration(durationBetween(e.startTime,e.endTime))}（${e.startTime}→${e.endTime}）` : '睡眠记录';
+    case 'diaper': return DIAPER_TYPES[e.diaperType]||'换尿布';
+    case 'vaccine': return e.title||'疫苗/体检';
+    case 'milestone': return e.title||'成长里程碑';
+    case 'note': return e.content||'随手记';
+    default: return '';
+  }
+}
+
+/* ---------- 本地存储 ---------- */
+const K_BABIES='baby_growth_babies', K_ENTRIES='baby_growth_entries', K_ACTIVE='baby_growth_active_baby';
+function read(key, fb){ try{ const v=localStorage.getItem(key); return v?JSON.parse(v):fb; }catch(e){ return fb; } }
+function write(key, val){ try{ localStorage.setItem(key,JSON.stringify(val)); return true; }catch(e){ toast('存储空间不足'); return false; } }
+const uid = () => Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
+const getBabies = () => { const l=read(K_BABIES,[]); return Array.isArray(l)?l:[]; };
+const getActiveBabyId = () => localStorage.getItem(K_ACTIVE) || '';
+function getActiveBaby(){ const l=getBabies(), id=getActiveBabyId(); return l.find(b=>b.id===id)||l[0]||null; }
+function upsertBaby(b){ const l=getBabies(), o={...b,id:b.id||uid(),createdAt:b.createdAt||Date.now()}, i=l.findIndex(x=>x.id===o.id); if(i>=0)l[i]=o; else l.push(o); write(K_BABIES,l); if(!getActiveBabyId())localStorage.setItem(K_ACTIVE,o.id); return o; }
+function removeBaby(id){ write(K_BABIES,getBabies().filter(b=>b.id!==id)); write(K_ENTRIES,getAllEntries().filter(e=>e.babyId!==id)); const r=getBabies(); localStorage.setItem(K_ACTIVE,r.length?r[0].id:''); }
+const getAllEntries = () => { const l=read(K_ENTRIES,[]); return Array.isArray(l)?l:[]; };
+const getEntries = bid => getAllEntries().filter(e=>e.babyId===bid).sort((a,b)=>`${b.date} ${b.time||''}`.localeCompare(`${a.date} ${a.time||''}`)||(b.createdAt||0)-(a.createdAt||0));
+const getMeasurements = bid => getAllEntries().filter(e=>e.babyId===bid&&e.type==='measure').sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+function upsertEntry(e){ const l=getAllEntries(), o={...e,id:e.id||uid(),createdAt:e.createdAt||Date.now()}, i=l.findIndex(x=>x.id===o.id); if(i>=0)l[i]=o; else l.push(o); return write(K_ENTRIES,l)?o:null; }
+function removeEntry(id){ write(K_ENTRIES,getAllEntries().filter(e=>e.id!==id)); }
+
+/* ---------- 绘图 ---------- */
+function fmtTick(m){ return m===0?'出生':(m<12?`${m}月`:(m%12===0?`${m/12}岁`:`${m}月`)); }
+function drawChart(id, opts){
+  const canvas=document.getElementById(id); if(!canvas) return;
+  const baby=getActiveBaby(); if(!baby) return;
+  const {metric,maxMonth,measurements,compact}=opts;
+  const rect=canvas.getBoundingClientRect(), w=rect.width||320, h=rect.height||(compact?130:260);
+  const dpr=window.devicePixelRatio||2;
+  canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+  const ctx=canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+  const padL=compact?32:44, padR=compact?8:12, padT=compact?10:16, padB=compact?20:30;
+  const pw=w-padL-padR, ph=h-padT-padB; if(pw<=0||ph<=0)return;
+  const ref=getRefSeries(metric,baby.gender,maxMonth);
+  const points=(measurements||[]).map(m=>({month:monthAge(baby.birthday,m.date),value:Number(m[metric])})).filter(p=>p.month>=0&&p.month<=maxMonth&&p.value>0).sort((a,b)=>a.month-b.month);
+  const ys=[]; ref.p3.forEach(p=>ys.push(p.value)); ref.p97.forEach(p=>ys.push(p.value)); points.forEach(p=>ys.push(p.value));
+  if(!ys.length)return;
+  let yMin=Math.min(...ys), yMax=Math.max(...ys), span=Math.max(1,yMax-yMin); yMin-=span*.12; yMax+=span*.12;
+  const X=m=>padL+(m/maxMonth)*pw, Y=v=>padT+ph-((v-yMin)/(yMax-yMin))*ph;
+  const area=(u,l,fill)=>{ ctx.beginPath(); ref[u].forEach((p,i)=>i?ctx.lineTo(X(p.month),Y(p.value)):ctx.moveTo(X(p.month),Y(p.value))); for(let i=ref[l].length-1;i>=0;i--)ctx.lineTo(X(ref[l][i].month),Y(ref[l][i].value)); ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); };
+  const line=(key,color,lw,dash)=>{ ctx.beginPath(); ref[key].forEach((p,i)=>i?ctx.lineTo(X(p.month),Y(p.value)):ctx.moveTo(X(p.month),Y(p.value))); ctx.strokeStyle=color; ctx.lineWidth=lw; if(dash&&ctx.setLineDash)ctx.setLineDash([4,4]); ctx.stroke(); if(dash&&ctx.setLineDash)ctx.setLineDash([]); };
+  ctx.font=`${compact?9:11}px -apple-system,sans-serif`; ctx.textAlign='right'; ctx.textBaseline='middle';
+  const ticks=compact?3:4;
+  for(let i=0;i<=ticks;i++){ const v=yMin+(yMax-yMin)*i/ticks, y=Y(v); ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(padL+pw,y); ctx.strokeStyle='#EEF2F7'; ctx.lineWidth=1; ctx.stroke(); ctx.fillStyle='#94A3B8'; ctx.fillText(v.toFixed(1),padL-5,y); }
+  area('p97','p3','rgba(37,99,235,0.09)'); area('p75','p25','rgba(37,99,235,0.18)');
+  line('p97','rgba(37,99,235,0.35)',1); line('p50','#60A5FA',1.4,true); line('p3','rgba(37,99,235,0.35)',1);
+  const step=maxMonth<=12?3:(maxMonth<=36?6:12);
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  for(let m=0;m<=maxMonth;m+=step){ const x=X(m); ctx.beginPath(); ctx.moveTo(x,padT+ph); ctx.lineTo(x,padT+ph+4); ctx.strokeStyle='#94A3B8'; ctx.lineWidth=1; ctx.stroke(); ctx.fillStyle='#94A3B8'; ctx.fillText(fmtTick(m),x,padT+ph+6); }
+  if(points.length){
+    ctx.beginPath(); points.forEach((p,i)=>i?ctx.lineTo(X(p.month),Y(p.value)):ctx.moveTo(X(p.month),Y(p.value)));
+    ctx.strokeStyle='#2563EB'; ctx.lineWidth=compact?2:2.5; ctx.lineJoin='round'; ctx.stroke();
+    points.forEach(p=>{ ctx.beginPath(); ctx.arc(X(p.month),Y(p.value),compact?3:4,0,Math.PI*2); ctx.fillStyle='#2563EB'; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke(); });
+  } else if(!compact){ ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#94A3B8'; ctx.font='13px -apple-system,sans-serif'; ctx.fillText('还没有测量记录，点「记一笔」开始吧',padL+pw/2,padT+ph/2); }
+}
+
+/* ---------- 状态与渲染 ---------- */
+const state={ tab:'home', filter:'all', metric:'height', range:36, form:null, editingId:'' };
+let toastTimer=null;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1500); }
+function go(tab){ state.tab=tab; if(tab==='record'&&!state.form)initForm(); render(); window.scrollTo(0,0); }
+function renderTabbar(){
+  const items=[['home','首页'],['chart','曲线'],['record','记一笔'],['baby','档案']];
+  document.getElementById('tabbar').innerHTML=items.map(([k,v])=>`<div class="${state.tab===k?'active':''}" data-action="go" data-tab="${k}"><span class="ico">${k==='home'?'首':k==='chart'?'线':k==='record'?'记':'档'}</span>${v}</div>`).join('');
+}
+function render(){
+  renderTabbar();
+  const v=document.getElementById('view');
+  if(state.tab==='home') v.innerHTML=viewHome();
+  else if(state.tab==='chart') v.innerHTML=viewChart();
+  else if(state.tab==='record') v.innerHTML=viewRecord();
+  else v.innerHTML=viewBaby();
+  requestAnimationFrame(()=>{
+    const baby=getActiveBaby(), ms=baby?getMeasurements(baby.id):[];
+    if(state.tab==='home'&&baby) drawChart('miniCanvas',{metric:state.metric,maxMonth:Math.min(81,Math.max(12,Math.ceil(monthAge(baby.birthday,fmtDate(new Date()))/6)*6)),measurements:ms,compact:true});
+    if(state.tab==='chart'&&baby) drawChart('growthCanvas',{metric:state.metric,maxMonth:state.range,measurements:ms,compact:false});
+  });
+}
+function babyCard(baby){
+  const m=fmtMonthAge(monthAge(baby.birthday,fmtDate(new Date())));
+  return `<div class="card" data-action="go" data-tab="baby" style="display:flex;align-items:center;cursor:pointer">
+    <div class="avatar">${esc(baby.name[0])}</div>
+    <div style="flex:1"><div class="baby-name">${esc(baby.name)}<span class="tag">${baby.gender==='boy'?'男宝':'女宝'}</span></div>
+    <div class="tiny">${m} · 出生 ${baby.birthday}</div></div><span class="muted">›</span></div>`;
+}
+function viewHome(){
+  const baby=getActiveBaby();
+  if(!baby) return `<div class="card blank"><div style="font-size:17px;font-weight:600;color:#1E293B;margin-bottom:8px">先建一份宝宝档案</div>
+    <div class="muted" style="margin-bottom:18px">填写昵称、性别和出生日期，即可记录生长曲线与日常</div>
+    <button class="btn btn-primary" data-action="go" data-tab="baby">创建宝宝档案</button></div>`;
+  const entries=getEntries(baby.id), ms=getMeasurements(baby.id), today=fmtDate(new Date());
+  const te=entries.filter(e=>e.date===today);
+  let fc=0,amount=0,sleepMin=0,dc=0;
+  te.forEach(e=>{ if(e.type==='feed'){fc++;amount+=+e.amount||0;} else if(e.type==='sleep'&&e.startTime&&e.endTime){sleepMin+=durationBetween(e.startTime,e.endTime);} else if(e.type==='diaper')dc++; });
+  const last=ms.length?ms[ms.length-1]:null;
+  let tags='';
+  if(last){ const ev=evaluateRecord(last,baby); tags='<div class="measure-tags">'+['height','weight','head'].filter(k=>+last[k]>0&&ev[k]).map(k=>`<div class="measure-tag"><span class="tiny">${METRICS[k].short}</span><span class="v">${(+last[k]).toFixed(k==='weight'?2:1)}${METRICS[k].unit}</span><span class="pill">P${Math.round(ev[k].percentile)}</span></div>`).join('')+'</div>'; }
+  const chips=[{key:'all',label:'全部'}].concat(Object.keys(TYPES).map(k=>({key:k,label:TYPES[k].label})));
+  const list=state.filter==='all'?entries:entries.filter(e=>e.type===state.filter);
+  return babyCard(baby)
+   + `<div class="card"><h2 class="card-title">今日概览</h2><div class="today-grid">
+      <div class="today-item"><span class="today-num">${fc}</span><span class="today-label">喂养(次)</span></div>
+      <div class="today-item"><span class="today-num">${Math.round(amount)}</span><span class="today-label">奶量(ml)</span></div>
+      <div class="today-item"><span class="today-num">${sleepMin}</span><span class="today-label">睡眠(分)</span></div>
+      <div class="today-item"><span class="today-num">${dc}</span><span class="today-label">尿布(次)</span></div></div></div>
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 class="card-title" style="margin:0">生长曲线</h2><span class="link" data-action="go" data-tab="chart">完整曲线 ›</span></div>
+      ${tags||'<div class="muted" style="margin-bottom:10px">还没有生长测量记录</div>'}
+      <div class="tabs">${['height','weight','head'].map(k=>`<div class="tab ${state.metric===k?'active':''}" data-action="metric" data-metric="${k}">${METRICS[k].short}</div>`).join('')}</div>
+      <canvas id="miniCanvas" style="height:130px"></canvas>
+      <div class="tiny" style="margin-top:6px">浅蓝区为 WS/T P3~P97 参考区间，虚线为 P50，蓝点为实测</div></div>
+      <div class="section-head"><span class="section-title">成长记录</span><span class="link" data-action="new-entry">+ 记一笔</span></div>
+      <div class="chips">${chips.map(c=>`<span class="chip ${state.filter===c.key?'active':''}" data-action="filter" data-key="${c.key}">${c.label}</span>`).join('')}</div>
+      <div class="card">${list.length?list.map(e=>entryHtml(e,baby)).join(''):`<div class="blank">${entries.length?'该分类下暂无记录':'还没有记录，点下方「记一笔」开始吧'}</div>`}</div>
+      <div class="disclaimer">依据 WS/T 423—2022《7岁以下儿童生长标准》，仅供家庭记录与参考，不作医学诊断依据</div>`;
+}
+function entryHtml(e,baby){
+  const t=TYPES[e.type]||TYPES.note;
+  let pt='', mo='', dt=e.date?e.date.replace(/-/g,'/'):'';
+  if(e.type==='measure'&&baby){ const ev=evaluateRecord(e,baby); mo=fmtMonthAge(ev.month)+' · ';
+    pt=['height','weight','head'].filter(k=>+e[k]>0&&ev[k]).map(k=>`${METRICS[k].short} P${Math.round(ev[k].percentile)}${ev[k].outOfRange?'(超范围)':''}`).join(' · '); }
+  return `<div class="entry" data-action="edit-entry" data-id="${e.id}">
+    <div class="entry-badge" style="background:${t.bg};color:${t.color}">${t.abbr}</div>
+    <div class="entry-body"><div class="entry-top"><span class="entry-type" style="color:${t.color}">${t.label}</span><span class="entry-time">${mo}${dt}${e.time?' '+e.time:''}</span></div>
+    <div class="entry-desc">${esc(describeEntry(e))}</div>
+    ${pt?`<span class="entry-tag">WS/T ${pt}</span>`:''}
+    ${e.note?`<div class="entry-note">备注：${esc(e.note)}</div>`:''}</div></div>`;
+}
+function viewChart(){
+  const baby=getActiveBaby();
+  if(!baby) return `<div class="card blank">还没有宝宝档案<br><br><button class="btn btn-primary" data-action="go" data-tab="baby">去创建</button></div>`;
+  const metric=state.metric, ms=getMeasurements(baby.id);
+  const valid=ms.filter(m=>+m[metric]>0);
+  let box='<div class="card muted">暂无'+METRICS[metric].short+'测量数据，记录一次即可看到百分位</div>';
+  if(valid.length){
+    const last=valid[valid.length-1], ev=evaluate(metric,baby.gender,monthAge(baby.birthday,last.date),+last[metric]);
+    if(ev){
+      const rows=PERCS.map(p=>`<div class="ref-item"><span class="ref-key">P${p.p}</span><span class="ref-val">${ev.refs[p.key].toFixed(1)}</span></div>`).join('');
+      box=`<div class="card"><h2 class="card-title">最近一次测量 · ${last.date}</h2>
+        <div class="result"><div><span class="result-num">${(+last[metric]).toFixed(metric==='weight'?2:1)}</span> <span class="muted">${METRICS[metric].unit}</span></div>
+        <div class="result-side"><span class="pill" style="font-size:14px;padding:4px 10px">P${Math.round(ev.percentile)}</span><div class="tiny" style="margin-top:4px">生长水平：${ev.level}</div></div></div>
+        ${ev.outOfRange?'<div class="out-range">该指标已超出 WS/T 423—2022 覆盖月龄（身高/体重 0~6岁9月，头围 0~3岁），百分位仅供参考</div>':''}
+        <div class="divider"></div><div class="muted" style="margin-bottom:10px">同月龄(${fmtMonthAge(monthAge(baby.birthday,last.date))}) WS/T 参考值</div>
+        <div class="ref-grid">${rows}</div></div>`;
+    }
+  }
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><h2 class="card-title" style="margin-bottom:4px">${esc(baby.name)} · ${METRICS[metric].label}曲线</h2>
+      <div class="tiny">${fmtMonthAge(monthAge(baby.birthday,fmtDate(new Date())))} · ${baby.gender==='boy'?'男宝':'女宝'} · WS/T 423—2022</div></div>
+      <span class="link" data-action="new-entry">+ 记录</span></div>
+    <div class="tabs" style="margin-top:14px">${['height','weight','head'].map(k=>`<div class="tab ${metric===k?'active':''}" data-action="metric" data-metric="${k}">${METRICS[k].short}</div>`).join('')}</div>
+    <div class="chips">${[[12,'0~1岁'],[36,'0~3岁'],[81,'0~7岁']].map(([r,l])=>`<span class="chip ${state.range===r?'active':''}" data-action="range" data-range="${r}">${l}</span>`).join('')}</div>
+    <canvas id="growthCanvas" style="height:260px"></canvas>
+    <div class="legend"><span><i class="l-solid"></i>宝宝实测</span><span><i class="l-dash"></i>P50 中位线</span><span><i class="l-box"></i>P3~P97 / P25~P75</span></div></div>
+    ${box}<div class="disclaimer">依据 WS/T 423—2022《7岁以下儿童生长标准》附录 A 百分位数值；头围标准覆盖 0~3 岁，身高/体重覆盖 0~6岁9月。仅供家庭记录参考，不构成医学诊断或治疗建议。</div>`;
+}
+function defaultForm(type){
+  const now=new Date();
+  return { type:type||'measure', date:fmtDate(now), time:fmtTime(now), height:'',weight:'',head:'',
+    feedType:'formula',amount:'',duration:'',food:'', startTime:'08:00',endTime:'10:00',
+    diaperType:'pee', title:'', content:'', note:'' };
+}
+function initForm(){ if(!state.form) state.form=defaultForm(); }
+function viewRecord(){
+  if(!state.form) state.form=defaultForm();
+  const baby=getActiveBaby();
+  if(!baby) return `<div class="card blank">请先创建宝宝档案<br><br><button class="btn btn-primary" data-action="go" data-tab="baby">去创建</button></div>`;
+  const f=state.form;
+  let fields='';
+  if(f.type==='measure'){
+    fields=`<h2 class="card-title">测量数值（至少填一项）</h2>
+      ${[['height','身长/身高','例如 68.5','cm'],['weight','体重','例如 8.20','kg'],['head','头围','例如 43.0','cm']].map(([k,l,p,u])=>`<div class="row"><span class="label">${l}</span><input type="number" inputmode="decimal" step="0.01" placeholder="${p}" value="${esc(f[k])}" data-field="${k}"><span class="tiny">${u}</span></div>`).join('')}
+      <div id="previewBox"></div>`;
+  } else if(f.type==='feed'){
+    fields=`<h2 class="card-title">喂养方式</h2><div class="option-row">${Object.keys(FEED_TYPES).map(k=>`<span class="opt ${f.feedType===k?'active':''}" data-action="set-field" data-field="feedType" data-value="${k}">${FEED_TYPES[k]}</span>`).join('')}</div>
+      <div class="row"><span class="label">奶量</span><input type="number" inputmode="numeric" placeholder="例如 120" value="${esc(f.amount)}" data-field="amount"><span class="tiny">ml</span></div>
+      <div class="row"><span class="label">时长</span><input type="number" inputmode="numeric" placeholder="例如 18" value="${esc(f.duration)}" data-field="duration"><span class="tiny">分钟</span></div>
+      <div class="row"><span class="label">辅食</span><input type="text" placeholder="如：米粉 / 果泥" value="${esc(f.food)}" data-field="food"></div>`;
+  } else if(f.type==='sleep'){
+    fields=`<h2 class="card-title">睡眠时段</h2>
+      <div class="row"><span class="label">开始</span><input type="time" value="${esc(f.startTime)}" data-field="startTime"></div>
+      <div class="row"><span class="label">结束</span><input type="time" value="${esc(f.endTime)}" data-field="endTime"></div>
+      <div class="muted" style="margin-top:12px">共 <b id="sleepTotal" style="color:#7C3AED">${fmtDuration(durationBetween(f.startTime,f.endTime))}</b>（结束早于开始视为次日）</div>`;
+  } else if(f.type==='diaper'){
+    fields=`<h2 class="card-title">尿布情况</h2><div class="option-row">${Object.keys(DIAPER_TYPES).map(k=>`<span class="opt ${f.diaperType===k?'active':''}" data-action="set-field" data-field="diaperType" data-value="${k}">${DIAPER_TYPES[k]}</span>`).join('')}</div>`;
+  } else if(f.type==='vaccine'||f.type==='milestone'){
+    const presets=f.type==='vaccine'?VACCINE_PRESETS:MILESTONE_PRESETS;
+    fields=`<h2 class="card-title">${f.type==='vaccine'?'疫苗/体检名称':'里程碑名称'}</h2>
+      <div class="row"><span class="label">名称</span><input type="text" placeholder="点击常用项或直接输入" value="${esc(f.title)}" data-field="title"></div>
+      <div class="option-row" style="margin-top:12px;margin-bottom:0">${presets.map(p=>`<span class="opt" data-action="set-field" data-field="title" data-value="${esc(p)}">${esc(p)}</span>`).join('')}</div>`;
+  } else {
+    fields=`<h2 class="card-title">今天想记下什么</h2><textarea placeholder="记录宝宝的可爱瞬间、天气、情绪或想留住的话..." maxlength="500" data-field="content">${esc(f.content)}</textarea><div class="tiny" style="text-align:right">${f.content.length}/500</div>`;
+  }
+  return `<div class="card"><h2 class="card-title">选择记录类型</h2>
+    <div class="chips" style="padding-bottom:0">${Object.keys(TYPES).map(k=>{const t=TYPES[k];return `<span class="chip ${f.type===k?'active':''}" style="${f.type===k?`background:${t.color};border-color:${t.color}`:''}" data-action="set-type" data-type="${k}">${t.label}</span>`;}).join('')}</div>
+    <div class="divider"></div>
+    <div class="row"><span class="label">日期</span><input type="date" max="${fmtDate(new Date())}" value="${f.date}" data-field="date"></div>
+    <div class="row"><span class="label">时间</span><input type="time" value="${f.time}" data-field="time"></div></div>
+    <div class="card">${fields}</div>
+    <div class="card"><div class="row"><span class="label">备注</span><input type="text" placeholder="选填" value="${esc(f.note)}" data-field="note" maxlength="100"></div></div>
+    <button class="btn btn-primary" data-action="save-entry">保存记录</button>
+    ${state.editingId?`<button class="btn btn-danger" data-action="delete-entry">删除这条记录</button>`:''}
+    <div class="disclaimer" style="margin-top:14px">依据 WS/T 423—2022《7岁以下儿童生长标准》，百分位仅作家庭记录参考</div>`;
+}
+function updateFormPreview(){
+  const f=state.form, baby=getActiveBaby();
+  if(f.type==='measure'){
+    const box=document.getElementById('previewBox'); if(!box)return;
+    const draft={date:f.date,height:+f.height||0,weight:+f.weight||0,head:+f.head||0};
+    const ev=evaluateRecord(draft,baby);
+    const rows=['height','weight','head'].filter(k=>draft[k]>0&&ev[k]).map(k=>`<div class="preview-row"><span>${METRICS[k].short}</span><b>P${Math.round(ev[k].percentile)} · ${ev[k].level}</b></div>`);
+    box.innerHTML=rows.length?`<div class="preview"><b style="color:#2563EB">WS/T 百分位实时对照</b>${rows.join('')}<div class="tiny" style="margin-top:6px">依据 WS/T 423—2022，仅作家庭记录参考</div></div>`:'';
+  } else if(f.type==='sleep'){
+    const el=document.getElementById('sleepTotal'); if(el)el.textContent=fmtDuration(durationBetween(f.startTime,f.endTime));
+  }
+}
+function viewBaby(){
+  const babies=getBabies(), active=getActiveBaby();
+  return `<div class="section-head"><span class="section-title">我的宝宝</span><span class="link" data-action="new-baby">+ 添加</span></div>
+    <div class="card">${babies.length?babies.map(b=>`<div class="baby-row" data-action="select-baby" data-id="${b.id}">
+      <div class="avatar" style="background:${b.gender==='boy'?'#DBEAFE':'#FCE7F3'};color:${b.gender==='boy'?'#2563EB':'#DB2777'}">${esc(b.name[0])}</div>
+      <div style="flex:1"><div class="baby-name">${esc(b.name)}${active&&active.id===b.id?'<span class="tag">当前</span>':''}</div>
+      <div class="tiny">${b.gender==='boy'?'男宝':'女宝'} · ${b.birthday} 出生</div></div>
+      <button class="btn-sm" data-action="edit-baby" data-id="${b.id}">编辑</button></div>`).join(''):'<div class="blank">还没有宝宝档案，请在下方添加</div>'}</div>
+    <div class="card"><h2 class="card-title">${state.editingBaby?'编辑宝宝档案':'添加宝宝'}</h2>
+      <div class="row"><span class="label">昵称</span><input type="text" id="babyName" placeholder="宝宝的小名" maxlength="20" value="${esc(state.editingBaby?state.editingBaby.name:'')}"></div>
+      <div class="row"><span class="label">性别</span><div style="flex:1;display:flex;justify-content:flex-end;gap:8px">
+        ${['boy','girl'].map(g=>`<span class="opt ${(state.editingBaby?state.editingBaby.gender:'boy')===g?'active':''}" data-action="set-baby-gender" data-gender="${g}">${g==='boy'?'男宝':'女宝'}</span>`).join('')}</div></div>
+      <div class="row"><span class="label">出生日期</span><input type="date" id="babyBirthday" max="${fmtDate(new Date())}" value="${state.editingBaby?state.editingBaby.birthday:''}"></div>
+      <button class="btn btn-primary" style="margin-top:14px" data-action="save-baby">保存档案</button>
+      ${state.editingBaby?`<button class="btn btn-danger" data-action="delete-baby" data-id="${state.editingBaby.id}">删除宝宝档案及全部记录</button>`:''}</div>
+    <div class="card"><h2 class="card-title">隐私与数据说明</h2>
+      <div class="tiny" style="line-height:1.7">所有档案、测量与日常记录仅保存在本手机的浏览器本地存储中，<b>不会上传到网页托管服务器</b>，不采集手机号、位置或个人信息。当前本机已保存 ${getBabies().length} 位宝宝、${getAllEntries().length} 条记录。清理浏览器网站数据、删除主屏幕图标或换机会导致记录丢失，请定期导出备份；恢复时用「导入备份」即可。生长曲线依据 WS/T 423—2022《7岁以下儿童生长标准》计算，仅供家庭记录参考，不构成医学诊断或治疗建议。</div>
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn btn-ghost" style="flex:1;min-width:140px" data-action="export">导出备份（JSON）</button>
+        <button class="btn btn-ghost" style="flex:1;min-width:140px" data-action="import">导入备份（JSON）</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" style="display:none"></div>`;
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click', e=>{
+  const el=e.target.closest('[data-action]'); if(!el)return;
+  const a=el.dataset.action;
+  if(a==='go'){ go(el.dataset.tab); return; }
+  if(a==='metric'){ state.metric=el.dataset.metric; render(); return; }
+  if(a==='range'){ state.range=+el.dataset.range; render(); return; }
+  if(a==='filter'){ state.filter=el.dataset.key; render(); return; }
+  if(a==='new-entry'){ state.form=defaultForm(); state.editingId=''; go('record'); return; }
+  if(a==='edit-entry'){
+    const item=getAllEntries().find(x=>x.id===el.dataset.id); if(!item)return;
+    state.form=defaultForm(item.type); Object.assign(state.form,item);
+    ['height','weight','head','amount','duration'].forEach(k=>{ if(state.form[k]!=null) state.form[k]=String(state.form[k]); });
+    state.editingId=item.id; go('record'); return;
+  }
+  if(a==='set-type'){ state.form.type=el.dataset.type; render(); return; }
+  if(a==='set-field'){ state.form[el.dataset.field]=el.dataset.value; render(); return; }
+  if(a==='save-entry'){
+    const f=state.form;
+    const entry={id:state.editingId||undefined,babyId:getActiveBaby().id,type:f.type,date:f.date,time:f.time,note:(f.note||'').trim()};
+    if(f.type==='measure'){
+      const h=+f.height||0,w=+f.weight||0,hd=+f.head||0;
+      if(!h&&!w&&!hd) return toast('至少填写一项测量值');
+      if(h&&(h<35||h>135)) return toast('身高范围应为 35~135cm');
+      if(w&&(w<1||w>32)) return toast('体重范围应为 1~32kg');
+      if(hd&&(hd<25||hd>60)) return toast('头围范围应为 25~60cm');
+      Object.assign(entry,{height:h,weight:w,head:hd});
+    } else if(f.type==='feed'){
+      entry.feedType=f.feedType; entry.amount=+f.amount||0; entry.duration=+f.duration||0; entry.food=(f.food||'').trim();
+      if(!entry.amount&&!entry.duration&&!entry.food) return toast('请填写奶量、时长或辅食内容');
+    } else if(f.type==='sleep'){
+      entry.startTime=f.startTime; entry.endTime=f.endTime; entry.duration=durationBetween(f.startTime,f.endTime);
+    } else if(f.type==='diaper'){ entry.diaperType=f.diaperType; }
+    else if(f.type==='vaccine'||f.type==='milestone'){
+      entry.title=(f.title||'').trim(); if(!entry.title)return toast('请填写名称');
+    } else if(f.type==='note'){
+      entry.content=(f.content||'').trim(); if(!entry.content)return toast('请填写记录内容');
+    }
+    if(upsertEntry(entry)){ toast(state.editingId?'已更新':'已保存'); state.form=null; state.editingId=''; go('home'); }
+    return;
+  }
+  if(a==='delete-entry'){
+    if(!state.editingId)return;
+    if(confirm('删除这条记录？删除后无法恢复')){ removeEntry(state.editingId); toast('已删除'); state.form=null; state.editingId=''; go('home'); }
+    return;
+  }
+  if(a==='new-baby'){ state.editingBaby=null; render(); setTimeout(()=>document.getElementById('babyName')?.focus(),50); return; }
+  if(a==='edit-baby'){ e.stopPropagation(); state.editingBaby=getBabies().find(b=>b.id===el.dataset.id)||null; render(); return; }
+  if(a==='select-baby'){ localStorage.setItem(K_ACTIVE,el.dataset.id); toast('已切换宝宝'); render(); return; }
+  if(a==='set-baby-gender'){ if(!state.editingBaby)state.editingBaby={name:document.getElementById('babyName')?.value||'',birthday:document.getElementById('babyBirthday')?.value||'',gender:'boy'}; state.editingBaby.gender=el.dataset.gender; render(); return; }
+  if(a==='save-baby'){
+    const name=(document.getElementById('babyName')?.value||'').trim();
+    const birthday=document.getElementById('babyBirthday')?.value||'';
+    if(!name)return toast('请填写宝宝昵称');
+    if(!birthday)return toast('请选择出生日期');
+    if(diffDays(birthday,fmtDate(new Date()))<0)return toast('出生日期不能晚于今天');
+    const saved=upsertBaby({id:state.editingBaby?state.editingBaby.id:undefined,name,gender:state.editingBaby?state.editingBaby.gender:'boy',birthday});
+    localStorage.setItem(K_ACTIVE,saved.id); state.editingBaby=null; toast('已保存'); render(); return;
+  }
+  if(a==='delete-baby'){
+    const id=el.dataset.id, b=getBabies().find(x=>x.id===id);
+    if(!b)return;
+    if(confirm(`删除「${b.name}」的档案？该宝宝的全部生长与日常记录将一并删除且无法恢复`)){ removeBaby(id); state.editingBaby=null; toast('已删除'); render(); }
+    return;
+  }
+  if(a==='export'){
+    const data={exportedAt:new Date().toISOString(),babies:getBabies(),entries:getAllEntries()};
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob), link=document.createElement('a');
+    link.href=url; link.download='宝宝成长记-备份-'+fmtDate(new Date())+'.json'; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000); toast('已导出备份文件'); return;
+  }
+  if(a==='import'){ document.getElementById('importFile')?.click(); return; }
+});
+document.addEventListener('input', e=>{
+  const f=e.target.dataset.field; if(!f||!state.form)return;
+  state.form[f]=e.target.value; updateFormPreview();
+});
+document.addEventListener('change', e=>{
+  if(e.target.id==='importFile'){
+    const file=e.target.files&&e.target.files[0]; if(!file)return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const d=JSON.parse(String(reader.result||''));
+        if(!Array.isArray(d.babies)||!Array.isArray(d.entries)) throw new Error('bad format');
+        const overwrite=confirm('导入方式：\n点「确定」= 用备份覆盖当前全部数据\n点「取消」= 与现有数据合并（按ID去重）');
+        if(overwrite){
+          if(!write(K_BABIES,d.babies)||!write(K_ENTRIES,d.entries)) return;
+          if(d.babies.length) localStorage.setItem(K_ACTIVE,d.babies[0].id);
+          else localStorage.setItem(K_ACTIVE,'');
+        }else{
+          const bs=getBabies(), es=getAllEntries();
+          d.babies.forEach(b=>{ if(!bs.some(x=>x.id===b.id)) bs.push(b); });
+          d.entries.forEach(x=>{ if(!es.some(y=>y.id===x.id)) es.push(x); });
+          if(!write(K_BABIES,bs)||!write(K_ENTRIES,es)) return;
+          if(!getActiveBabyId()&&bs.length) localStorage.setItem(K_ACTIVE,bs[0].id);
+        }
+        state.editingBaby=null;
+        toast('导入成功：'+d.babies.length+' 位宝宝、'+d.entries.length+' 条记录'); render();
+      }catch(err){ toast('备份格式不正确，导入失败'); }
+      e.target.value='';
+    };
+    reader.readAsText(file); return;
+  }
+  const f=e.target.dataset.field; if(!f||!state.form)return;
+  state.form[f]=e.target.value; render();
+});
+render();
+</script>
+</body>
+</html>
