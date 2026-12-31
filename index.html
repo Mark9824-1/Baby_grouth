@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#2563EB">
-<title>宝宝成长记 · 离线版</title>
+<title>宝宝成长记 · v2</title>
 <style>
 :root{--primary:#2563EB;--primary-light:#DBEAFE;--text:#1E293B;--sub:#64748B;--muted:#94A3B8;--bg:#F8FAFC;--border:#E2E8F0;--danger:#DC2626}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -96,11 +96,34 @@ nav.tabbar .ico{display:block;font-size:17px;line-height:1.3;font-weight:600}
 #toast.show{opacity:1}
 .disclaimer{font-size:11px;color:var(--muted);text-align:center;line-height:1.6;padding:4px 8px}
 .out-range{background:#FEF3C7;color:#92400E;padding:8px 10px;border-radius:8px;margin-top:10px}
+
+.guide-badge{background:var(--primary-light);color:var(--primary);font-size:12px;font-weight:600;padding:5px 10px;border-radius:10px;white-space:nowrap}
+.guide-sec{margin-top:12px;padding-bottom:12px;border-bottom:1px solid #F1F5F9}
+.guide-sec:last-of-type{border-bottom:none}
+.guide-ttl{font-size:13px;font-weight:600;color:#334155;margin-bottom:8px}
+.guide-ttl .tiny{font-weight:400}
+.guide-grid{display:flex;gap:8px}
+.guide-cell{flex:1;background:#F8FAFC;border-radius:10px;padding:8px 4px;text-align:center}
+.guide-cell b{display:block;font-size:14px;color:var(--primary);margin:2px 0}
+.guide-txt{font-size:13px;color:#475569;line-height:1.65}
+.quick-card{border:1.5px solid #DBEAFE;box-shadow:0 2px 14px rgba(37,99,235,.08)}
+.quick-block{padding:12px 0;border-bottom:1px solid #F1F5F9}
+.quick-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.quick-ttl{font-size:14px;font-weight:600}
+.quick-line{display:flex;align-items:center;gap:10px}
+.quick-time{font-size:15px;font-weight:600;color:var(--text)}
+input.quick-input{width:100%;text-align:left;background:#F8FAFC;border-radius:8px;padding:8px 10px;margin-top:4px}
+.quick-switch{min-width:74px;height:54px;border:none;border-radius:12px;background:var(--primary);color:#fff;font-size:16px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.quick-switch.on{background:#059669}
+.quick-switch-txt{font-size:10px;font-weight:400;opacity:.9;margin-top:2px;white-space:nowrap}
+.quick-diaper{display:flex;gap:8px}
+.quick-dbtn{flex:1;height:40px;border:1px solid var(--border);border-radius:10px;background:#F8FAFC;font-size:13px;font-weight:600;color:#334155;cursor:pointer}
+.quick-dbtn:active{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
 </style>
 </head>
 <body>
 <div id="app">
-  <header><h1>宝宝成长记</h1><span class="sub">离线版 · 数据仅存本机</span></header>
+  <header><h1>宝宝成长记</h1><span class="sub">v2 · 数据仅存本机</span></header>
   <main id="view"></main>
   <nav class="tabbar" id="tabbar"></nav>
 </div>
@@ -246,8 +269,233 @@ function drawChart(id, opts){
   } else if(!compact){ ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#94A3B8'; ctx.font='13px -apple-system,sans-serif'; ctx.fillText('还没有测量记录，点「记一笔」开始吧',padL+pw/2,padT+ph/2); }
 }
 
+/* ---------- 阶段成长指引（0~3岁，随实际月龄动态分档） ---------- */
+// 变化与进步、进食参考为通用育儿参考整理，个体差异大，以儿保医生指导为准
+const GUIDE_WEEK = [
+  ['适应宫外生活，有觅食、吸吮、握持反射，每日睡眠约16~20小时','母乳按需8~12次/日；配方奶30~60ml/次，约7~8次/日'],
+  ['对声音有反应，俯卧可短暂抬头几秒，目光能短暂追物','母乳按需；配方奶60~90ml/次，约6~8次/日，喂后拍嗝'],
+  ['俯卧抬头更稳，发出细小喉音，对人脸表现出兴趣','配方奶70~100ml/次，6~7次/日'],
+  ['出现社交性微笑，能短暂握住摇铃，哭声开始有不同含义','配方奶80~110ml/次，约6次/日'],
+  ['抬头可达45°，会咿呀发声，能认出熟悉的人','配方奶90~120ml/次，5~6次/日'],
+  ['颈部力量增强，俯卧可用前臂撑起上身，手常放嘴边','配方奶100~130ml/次，5~6次/日'],
+  ['翻身萌芽，能侧卧，主动伸手抓玩具，会笑出声','配方奶110~140ml/次，5~6次/日'],
+  ['从仰卧翻向侧卧，能分辨不熟悉的声音，爱啃咬手部','配方奶120~150ml/次，约5次/日'],
+  ['多数宝宝能独立抬头稳定，开始发元音，手眼协调提升','配方奶120~160ml/次，约5次/日；母乳仍按需'],
+  ['翻身更熟练，能短暂撑坐，对镜中的自己感兴趣','配方奶130~160ml/次，约5次/日'],
+  ['可扶坐片刻，来回翻身，喜欢听儿歌与互动游戏','配方奶130~170ml/次，约5次/日'],
+  ['能自己握住并摇晃玩具，认生萌芽，睡眠渐有规律','配方奶140~170ml/次，约5次/日'],
+  ['约3月龄：抬头很稳，会咯咯笑，能追踪移动物体','配方奶140~180ml/次，5次/日；总奶量约700~900ml/日'],
+  ['手能张开抓握，俯卧撑起胸部，开始学发辅音','配方奶150~180ml/次，5次/日'],
+  ['翻身更灵活，喜欢踢腿抓脚，对彩色玩具专注更久','配方奶150~180ml/次，4~5次/日'],
+  ['能短暂独坐几秒（需看护），会模仿表情，咿呀对话增多','配方奶160~200ml/次，4~5次/日'],
+  ['多数能从仰卧翻到俯卧，手可传递玩具，认生明显','配方奶160~200ml/次，4~5次/日'],
+  ['能用前臂撑起上身，发出连续音节，喜欢照镜子','配方奶160~210ml/次，4~5次/日'],
+  ['约4.5月龄：独坐渐稳，能抓握啃咬玩具，会表达不高兴','配方奶160~210ml/次，4~5次/日'],
+  ['能向两侧翻身，开始对食物表现出兴趣（仍以奶为主）','配方奶160~210ml/次，4~5次/日；总奶量约800~1000ml/日'],
+  ['手眼协调更好，能拍打玩具，会转头寻找声源','配方奶170~210ml/次，4~5次/日'],
+  ['可扶着坐稳，喜欢躲猫猫，白天睡眠逐渐减少','配方奶170~210ml/次，4~5次/日'],
+  ['约5月龄：翻身自如，能自己扶奶瓶（需看护）','配方奶170~220ml/次，4~5次/日'],
+  ['开始模仿语调，能分辨熟人语气，会伸手要抱','配方奶180~220ml/次，4~5次/日'],
+  ['约5.5月龄：独坐时间延长，能用拇指和食指抓小物','配方奶180~220ml/次，4~5次/日'],
+  ['对辅食兴趣增强，看到勺子会张嘴，口水增多','配方奶180~220ml/次，4~5次/日；可准备辅食用品'],
+  ['约6月龄：多数能独坐，会翻身移动，开始咿呀学语','奶约600~800ml/日；可尝试强化铁米粉等辅食']
+];
+const GUIDE_HALF = [
+  ['能独坐，会用手抓握食物，开始认生，喜欢啃咬','奶600~800ml/日；每日1次强化铁米粉，由少量渐增'],
+  ['会翻身打滚，能在协助下用勺，对名字有反应','奶600~800ml/日；辅食1~2次，加蔬菜泥/果泥'],
+  ['独坐稳，能传递玩具，开始发出ba/ma等音节','奶600~800ml/日；辅食2次，逐步引入肉泥/蛋黄'],
+  ['爬行萌芽（腹部贴地挪动），能扶着站片刻','奶600~800ml/日；辅食2次，质地由泥糊过渡到细颗粒'],
+  ['爬行更协调，会拍手、挥手再见，能理解「不」','奶600~750ml/日；辅食2~3次，可加软烂碎菜'],
+  ['能扶站，拇指食指捏取小物，模仿动作增多','奶600~750ml/日；辅食3次，练习手指食物（防噎）'],
+  ['扶站稳，会扶家具挪步，咿呀学语更丰富','奶550~700ml/日；辅食3次，三餐雏形，少盐少糖'],
+  ['能独自站几秒，会指物表达需求，认生较明显','奶550~700ml/日；辅食3次，增加优质蛋白'],
+  ['牵手可走，手势更丰富，能听懂简单指令','奶500~700ml/日；辅食3次+1~2次加餐'],
+  ['扶走更稳，会叠两块积木，情绪表达更丰富','奶500~700ml/日；辅食3次+加餐，鼓励自主进食'],
+  ['可能独立迈步，会说1~2个词，喜欢重复游戏','奶450~650ml/日；三餐为主，奶作补充'],
+  ['约1岁：多数可独站或独走，会有意识叫爸妈','奶400~600ml/日；三餐+2次点心，避免蜂蜜与整颗坚果']
+];
+const GUIDE_MONTH = [
+  ['独走渐稳，会用手指指物，能说少量单词','三餐为主，奶400~500ml/日，食物软烂少盐'],
+  ['走得更稳，会弯腰捡物再站起，词汇缓慢增加','三餐+2次加餐，奶350~500ml/日，鼓励自己用勺'],
+  ['能小跑几步、扶栏上楼梯，能指认身体部位','均衡谷物/肉蛋/蔬果，奶350~500ml/日'],
+  ['能独立走稳，会搭2~3块积木，能说10个左右词','三餐规律，奶350~500ml/日，避免含糖饮料'],
+  ['会扔球、拉拉链，理解简单指令，喜欢模仿家务','三餐+加餐，奶350~500ml/日，注意补铁与钙'],
+  ['能后退走几步，用勺更熟练，词汇增长','三餐+加餐，奶350~500ml/日，控制零食'],
+  ['约1岁半：能跑、扶手上楼，会说20~50个词，会表示便意','三餐+2次加餐，奶350~500ml/日'],
+  ['能踢球，双脚原地跳萌芽，能说短句，喜欢绘本','均衡饮食，奶350~450ml/日，规律进餐'],
+  ['会自己脱袜/帽，能串大珠子，词汇组合增多','三餐+加餐，奶350~450ml/日，鼓励多样化蔬果'],
+  ['能双脚离地小跳，搭4~6块积木，会问「这是什么」','三餐+加餐，奶350~450ml/日'],
+  ['能扶栏下楼，会用「我」表达，开始有同伴互动意识','三餐+加餐，奶350~450ml/日，避免整颗坚果/果冻'],
+  ['约2岁：能独立上下楼梯，会说两词短句，听懂两步指令','三餐+2次加餐，奶300~450ml/日'],
+  ['会单脚站片刻，搭6~8块积木，词汇量快速增加','均衡三餐，奶300~450ml/日'],
+  ['能骑三轮车、双脚跳，会简单问答，喜欢角色扮演','三餐+加餐，奶300~450ml/日，鼓励饮水'],
+  ['能自己穿宽松衣物，会画简单线条，句子更完整','三餐规律，奶300~400ml/日'],
+  ['会单脚跳萌芽，能复述简单故事，同伴游戏增多','三餐+加餐，奶300~400ml/日，保证蛋白质与蔬菜'],
+  ['能接住大球，会数1~3，能表达情绪与需求','三餐+加餐，奶300~400ml/日'],
+  ['运动协调提升，能自己洗手，问句明显增多','三餐+加餐，奶300~400ml/日，培养固定进餐习惯'],
+  ['约2岁半：能双脚交替上楼，会唱短歌，自理增强','三餐+2次加餐，奶300~400ml/日'],
+  ['能画圆圈，会用简单因果句，想象力丰富','均衡三餐，奶300~400ml/日'],
+  ['能单脚站立数秒，能与同伴轮流玩，句子更长','三餐+加餐，奶300~400ml/日，鼓励不挑食'],
+  ['能剪简单形状（安全剪刀），会讲简短经历','三餐规律，奶250~400ml/日'],
+  ['运动与语言更成熟，能遵守简单规则，准备入园','三餐+加餐，奶250~400ml/日，规律作息'],
+  ['约3岁：能跑跳攀爬，会完整表达，能与小朋友合作游戏','三餐+加餐，奶250~400ml/日，均衡多样']
+];
+
+function stageGuide(baby, todayStr){
+  if(!baby) return null;
+  const days = diffDays(baby.birthday, todayStr || fmtDate(new Date()));
+  if(days < 0) return null;
+  const m = days / DAYS_PER_MONTH;
+  let title, sub, midMonth, progress, feed, granularity;
+  if(days < 6*DAYS_PER_MONTH){
+    const w = Math.floor(days/7);
+    const idx = Math.min(26, w);
+    title = `第 ${w+1} 周`;
+    sub = `出生第 ${w*7+1}~${(w+1)*7} 天 · 按周更新`;
+    midMonth = (w*7+3)/DAYS_PER_MONTH;
+    [progress, feed] = GUIDE_WEEK[idx];
+    granularity = 'week';
+  } else if(m < 12){
+    const h = Math.min(11, Math.floor((m-6)*2));
+    const lo = 6+h*0.5, hi = lo+0.5;
+    title = `${lo}~${hi} 月龄`;
+    sub = `6个月~1岁 · 每半个月更新`;
+    midMonth = lo+0.25;
+    [progress, feed] = GUIDE_HALF[h];
+    granularity = 'half';
+  } else if(m < 36){
+    const mo = Math.min(35, Math.floor(m));
+    title = `${Math.floor(mo/12)}岁${mo%12}个月`;
+    sub = `${mo}~${mo+1} 月龄 · 按月更新`;
+    midMonth = mo+0.5;
+    [progress, feed] = GUIDE_MONTH[mo-12];
+    granularity = 'month';
+  } else {
+    return { over:true, title:'3岁以上', sub:'阶段指引覆盖 0~3 岁', metrics:[], progress:'宝宝已进入幼儿期，生长曲线仍可继续记录，建议定期儿保体检。', feed:'以家庭均衡三餐为主，奶作为营养补充。' };
+  }
+  const metrics = ['height','weight','head'].filter(k=>midMonth <= MAX_MONTH[k] && getRefValues(k,baby.gender,midMonth)).map(k=>{
+    const r = getRefValues(k,baby.gender,midMonth).refs;
+    return { key:k, label:METRICS[k].short, unit:METRICS[k].unit, lo:r.p25, mid:r.p50, hi:r.p75 };
+  });
+  return { over:false, title, sub, metrics, progress, feed, granularity, midMonth };
+}
+function guideCardHtml(baby){
+  const g = stageGuide(baby); if(!g) return '';
+  return `<div class="card guide-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+      <div><h2 class="card-title" style="margin:0">阶段成长指引</h2><div class="tiny" style="margin-top:3px">${esc(g.sub)}</div></div>
+      <span class="guide-badge">${esc(g.title)}</span></div>
+    <div class="guide-sec"><div class="guide-ttl">推荐身体指标区间 <span class="tiny">WS/T P25~P75 · 括号为 P50</span></div>
+      <div class="guide-grid">${g.metrics.map(x=>`<div class="guide-cell"><span class="tiny">${x.label}</span><b>${x.lo.toFixed(1)}~${x.hi.toFixed(1)}</b><span class="tiny">${x.unit}（${x.mid.toFixed(1)}）</span></div>`).join('')}</div></div>
+    <div class="guide-sec"><div class="guide-ttl">这个阶段的变化与进步</div><div class="guide-txt">${esc(g.progress)}</div></div>
+    <div class="guide-sec" style="border-bottom:none"><div class="guide-ttl">进食量参考</div><div class="guide-txt">${esc(g.feed)}</div></div>
+    <div class="tiny" style="line-height:1.6;color:var(--muted)">指标区间取自 WS/T 423—2022 官方百分位表按当前阶段动态计算；发育表现与进食量为通用育儿参考，个体差异较大，如儿保医生有不同指导以医生为准。</div>
+  </div>`;
+}
+
+/* ---------- 首页按日/月/季度汇总曲线 ---------- */
+const SUMMARY_METRICS = {
+  milk:{ label:'奶量', unit:'ml', color:'#D97706' },
+  feedCount:{ label:'喂养次数', unit:'次', color:'#2563EB' },
+  sleep:{ label:'睡眠时长', unit:'分', color:'#7C3AED' },
+  diaper:{ label:'大小便', unit:'次', color:'#059669' }
+};
+function metricValue(e, key){
+  if(key==='milk') return +e.amount||0;
+  if(key==='feedCount') return e.type==='feed'?1:0;
+  if(key==='sleep') return e.type==='sleep'&&e.startTime&&e.endTime?durationBetween(e.startTime,e.endTime):(+e.duration||0);
+  if(key==='diaper') return e.type==='diaper'?1:0;
+  return 0;
+}
+function summarySeries(entries, range, key){
+  const now = new Date(), today = fmtDate(now), conf = SUMMARY_METRICS[key]||SUMMARY_METRICS.milk;
+  const inDay = e => e.date===today;
+  let points = [], unit = conf.unit;
+  if(range==='day'){
+    const byBucket = Array.from({length:12},()=>0);
+    entries.filter(inDay).forEach(e=>{ const hh=Number(String(e.time||'00:00').split(':')[0])||0; byBucket[Math.min(11,Math.floor(hh/2))]+=metricValue(e,key); });
+    points = byBucket.map((v,i)=>({ label:`${pad(i*2)}时`, v }));
+  } else if(range==='month'){
+    const y=now.getFullYear(), mo=now.getMonth(), days=new Date(y,mo+1,0).getDate();
+    const byDay = {};
+    entries.forEach(e=>{ if(!e.date)return; const d=parseDate(e.date); if(d.getFullYear()===y&&d.getMonth()===mo) byDay[e.date]=(byDay[e.date]||0)+metricValue(e,key); });
+    for(let d=1;d<=days;d++){ const ds=`${y}-${pad(mo+1)}-${pad(d)}`; if(ds>today) break; points.push({label:`${d}日`, v:byDay[ds]||0, date:ds}); }
+  } else {
+    const y=now.getFullYear(), q=Math.floor(now.getMonth()/3), m0=q*3;
+    const start=new Date(y,m0,1), end=new Date(y,m0+3,0);
+    const byWeek={};
+    entries.forEach(e=>{ if(!e.date)return; const d=parseDate(e.date); if(d>=start&&d<=end){ const wk=Math.floor((Math.round((d-start)/86400000))/7); byWeek[wk]=(byWeek[wk]||0)+metricValue(e,key); } });
+    const totalWeeks=Math.ceil((Math.min(Math.round((end-start)/86400000),Math.round((now-start)/86400000))+1)/7);
+    for(let w=0;w<totalWeeks;w++) points.push({label:`第${w+1}周`, v:byWeek[w]||0});
+    if(key==='milk'){ points.forEach(p=>{ p.v=Math.round(p.v/7); }); unit='ml/日均'; }
+  }
+  const vals=points.map(p=>p.v), total=vals.reduce((a,b)=>a+b,0), max=vals.length?Math.max(...vals):0;
+  const avg=vals.length?Math.round((total/vals.length)*10)/10:0;
+  return { points, unit, total:Math.round(total), avg, max, label:conf.label, color:conf.color, config:conf };
+}
+function drawSummaryChart(id, s){
+  const canvas=document.getElementById(id); if(!canvas||!s) return;
+  const rect=canvas.getBoundingClientRect(), w=rect.width||320, h=rect.height||150;
+  const dpr=window.devicePixelRatio||2;
+  canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+  const ctx=canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+  const padL=38,padR=10,padT=12,padB=24, pw=w-padL-padR, ph=h-padT-padB;
+  if(pw<=0||ph<=0)return;
+  const yMax=Math.max(10,s.max*1.2), n=s.points.length;
+  const X=i=>padL+(n<=1?pw/2:(i/(n-1))*pw), Y=v=>padT+ph-(v/yMax)*ph;
+  ctx.font='10px -apple-system,sans-serif'; ctx.textAlign='right'; ctx.textBaseline='middle';
+  for(let i=0;i<=3;i++){ const v=yMax*i/3, y=Y(v); ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(padL+pw,y); ctx.strokeStyle='#EEF2F7'; ctx.lineWidth=1; ctx.stroke(); ctx.fillStyle='#94A3B8'; ctx.fillText(Math.round(v),padL-5,y); }
+  if(s.avg>0){ const y=Y(s.avg); ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(padL+pw,y); ctx.strokeStyle='rgba(100,116,139,.5)'; ctx.setLineDash&&ctx.setLineDash([4,4]); ctx.stroke(); ctx.setLineDash&&ctx.setLineDash([]); }
+  if(!n){ ctx.textAlign='center'; ctx.fillStyle='#94A3B8'; ctx.fillText('暂无记录',padL+pw/2,padT+ph/2); return; }
+  ctx.beginPath(); s.points.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.v)):ctx.moveTo(X(i),Y(p.v)));
+  ctx.strokeStyle=s.color; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.stroke();
+  if(n<=16){ ctx.lineTo(X(n-1),padT+ph); ctx.lineTo(X(0),padT+ph); ctx.closePath(); ctx.fillStyle=s.color+'18'; ctx.fill(); }
+  s.points.forEach((p,i)=>{ ctx.beginPath(); ctx.arc(X(i),Y(p.v),n>20?1.8:2.6,0,Math.PI*2); ctx.fillStyle=s.color; ctx.fill(); });
+  ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillStyle='#94A3B8';
+  const step=Math.max(1,Math.ceil(n/5));
+  s.points.forEach((p,i)=>{ if(i%step===0||i===n-1) ctx.fillText(p.label,X(i),padT+ph+6); });
+}
+function summaryCardHtml(entries){
+  const r=state.summaryRange||'day', k=state.summaryMetric||'milk';
+  const s=summarySeries(entries,r,k);
+  const ranges=[['day','按日'],['month','按月'],['quarter','按季度']];
+  const statTotal = r==='quarter'&&k==='milk' ? s.avg : s.total;
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 class="card-title" style="margin:0">趋势汇总</h2><span class="tiny">${r==='day'?'今日内':(r==='month'?'本月':'本季度')}</span></div>
+    <div class="tabs">${ranges.map(([key,label])=>`<div class="tab ${r===key?'active':''}" data-action="summary-range" data-key="${key}">${label}</div>`).join('')}</div>
+    <div class="chips" style="padding-top:10px">${Object.keys(SUMMARY_METRICS).map(key=>`<span class="chip ${k===key?'active':''}" data-action="summary-metric" data-key="${key}">${SUMMARY_METRICS[key].label}</span>`).join('')}</div>
+    <canvas id="summaryCanvas" style="height:150px;margin-top:8px"></canvas>
+    <div class="today-grid" style="margin-top:8px"><div class="today-item"><span class="today-num">${statTotal}</span><span class="today-label">${r==='quarter'&&k==='milk'?'日均':(r==='day'?'合计':'累计')}${s.unit}</span></div>
+      <div class="today-item"><span class="today-num">${s.avg}</span><span class="today-label">每格均值</span></div>
+      <div class="today-item"><span class="today-num">${s.max}</span><span class="today-label">单格峰值</span></div></div>
+    <div class="tiny" style="margin-top:6px">虚线为均值参考；${r==='day'?'按每2小时分桶':(r==='month'?'按每天汇总':'按每周汇总')}，用于观察每天变化趋势</div></div>`;
+}
+
+/* ---------- 记一笔：按当前系统时间的快速记录面板 ---------- */
+function quickPanelHtml(){
+  const q=state.quick, now=new Date(), t=fmtTime(now), d=fmtDate(now);
+  const today=getEntries(getActiveBaby().id).filter(e=>e.date===d && (e.type==='feed'||e.type==='diaper')).length;
+  return `<div class="card quick-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><h2 class="card-title" style="margin:0">快速记录</h2><div class="tiny" style="margin-top:2px">按当前系统时间 ${d} ${t} 自动记录</div></div>
+      <span class="link" data-action="quick-fold">${q.fold?'展开 ›':'收起'}</span></div>
+    ${q.fold?'':`<div class="divider"></div>
+      <div class="quick-block"><div class="quick-head"><span class="quick-ttl">喂养</span><div class="option-row" style="margin:0">${[['breast','母乳'],['formula','奶粉']].map(([k,v])=>`<span class="opt ${q.feedType===k?'active':''}" data-action="quick-feed-type" data-key="${k}">${v}</span>`).join('')}</div></div>
+      ${q.feedType==='breast'
+        ? `<div class="quick-line"><div style="flex:1"><div class="tiny">母乳计时（开始→结束）</div><div class="quick-time">${esc(q.start||t)} <span class="muted">→</span> ${q.active?esc(t):'待结束'}${q.active?' · '+fmtDuration(durationBetween(q.start,t)):''}</div></div>
+             <button class="quick-switch ${q.active?'on':''}" data-action="quick-toggle">${q.active?'关':'开'}<span class="quick-switch-txt">${q.active?'结束并保存':'开始计时'}</span></button></div>`
+        : `<div class="quick-line"><div style="flex:1"><div class="tiny">奶粉量（ml）</div><input type="number" inputmode="numeric" placeholder="如 120" id="quickAmount" class="quick-input" value="${esc(q.amount||'')}"></div>
+             <button class="quick-switch" data-action="quick-toggle">开<span class="quick-switch-txt">记录并保存</span></button></div>`}
+      </div>
+      <div class="quick-block" style="border-bottom:none"><div class="quick-head"><span class="quick-ttl">大小便</span><span class="tiny">点一下即时保存</span></div>
+        <div class="quick-diaper">${[['pee','小便'],['poop','大便'],['both','大小便']].map(([k,v])=>`<button class="quick-dbtn" data-action="quick-diaper" data-key="${k}">${v}</button>`).join('')}</div></div>
+      <div class="tiny" style="text-align:center;color:var(--muted)">今日已快速记录 ${today} 条 · 保存后立即同步到首页</div>`}
+  </div>`;
+}
+
 /* ---------- 状态与渲染 ---------- */
-const state={ tab:'home', filter:'all', metric:'height', range:36, form:null, editingId:'' };
+const state={ tab:'home', filter:'all', metric:'height', range:36, form:null, editingId:'',
+  summaryRange:'day', summaryMetric:'milk',
+  quick:{ fold:false, feedType:'breast', active:false, start:'', date:'', amount:'', startTs:0 } };
 let toastTimer=null;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1500); }
 function go(tab){ state.tab=tab; if(tab==='record'&&!state.form)initForm(); render(); window.scrollTo(0,0); }
@@ -263,8 +511,11 @@ function render(){
   else if(state.tab==='record') v.innerHTML=viewRecord();
   else v.innerHTML=viewBaby();
   requestAnimationFrame(()=>{
-    const baby=getActiveBaby(), ms=baby?getMeasurements(baby.id):[];
-    if(state.tab==='home'&&baby) drawChart('miniCanvas',{metric:state.metric,maxMonth:Math.min(81,Math.max(12,Math.ceil(monthAge(baby.birthday,fmtDate(new Date()))/6)*6)),measurements:ms,compact:true});
+    const baby=getActiveBaby(), ms=baby?getMeasurements(baby.id):[], entries=baby?getEntries(baby.id):[];
+    if(state.tab==='home'&&baby){
+      drawChart('miniCanvas',{metric:state.metric,maxMonth:Math.min(81,Math.max(12,Math.ceil(monthAge(baby.birthday,fmtDate(new Date()))/6)*6)),measurements:ms,compact:true});
+      drawSummaryChart('summaryCanvas',summarySeries(entries,state.summaryRange||'day',state.summaryMetric||'milk'));
+    }
     if(state.tab==='chart'&&baby) drawChart('growthCanvas',{metric:state.metric,maxMonth:state.range,measurements:ms,compact:false});
   });
 }
@@ -300,6 +551,8 @@ function viewHome(){
       <div class="tabs">${['height','weight','head'].map(k=>`<div class="tab ${state.metric===k?'active':''}" data-action="metric" data-metric="${k}">${METRICS[k].short}</div>`).join('')}</div>
       <canvas id="miniCanvas" style="height:130px"></canvas>
       <div class="tiny" style="margin-top:6px">浅蓝区为 WS/T P3~P97 参考区间，虚线为 P50，蓝点为实测</div></div>
+      ${guideCardHtml(baby)}
+      ${summaryCardHtml(entries)}
       <div class="section-head"><span class="section-title">成长记录</span><span class="link" data-action="new-entry">+ 记一笔</span></div>
       <div class="chips">${chips.map(c=>`<span class="chip ${state.filter===c.key?'active':''}" data-action="filter" data-key="${c.key}">${c.label}</span>`).join('')}</div>
       <div class="card">${list.length?list.map(e=>entryHtml(e,baby)).join(''):`<div class="blank">${entries.length?'该分类下暂无记录':'还没有记录，点下方「记一笔」开始吧'}</div>`}</div>
@@ -382,7 +635,7 @@ function viewRecord(){
   } else {
     fields=`<h2 class="card-title">今天想记下什么</h2><textarea placeholder="记录宝宝的可爱瞬间、天气、情绪或想留住的话..." maxlength="500" data-field="content">${esc(f.content)}</textarea><div class="tiny" style="text-align:right">${f.content.length}/500</div>`;
   }
-  return `<div class="card"><h2 class="card-title">选择记录类型</h2>
+  return quickPanelHtml()+`<div class="card"><h2 class="card-title">选择记录类型</h2>
     <div class="chips" style="padding-bottom:0">${Object.keys(TYPES).map(k=>{const t=TYPES[k];return `<span class="chip ${f.type===k?'active':''}" style="${f.type===k?`background:${t.color};border-color:${t.color}`:''}" data-action="set-type" data-type="${k}">${t.label}</span>`;}).join('')}</div>
     <div class="divider"></div>
     <div class="row"><span class="label">日期</span><input type="date" max="${fmtDate(new Date())}" value="${f.date}" data-field="date"></div>
@@ -502,8 +755,38 @@ document.addEventListener('click', e=>{
     setTimeout(()=>URL.revokeObjectURL(url),1000); toast('已导出备份文件'); return;
   }
   if(a==='import'){ document.getElementById('importFile')?.click(); return; }
+  if(a==='summary-range'){ state.summaryRange=el.dataset.key; render(); return; }
+  if(a==='summary-metric'){ state.summaryMetric=el.dataset.key; render(); return; }
+  if(a==='quick-fold'){ state.quick.fold=!state.quick.fold; render(); return; }
+  if(a==='quick-feed-type'){
+    if(state.quick.active) return toast('请先点「关」结束当前母乳计时');
+    state.quick.feedType=el.dataset.key; render(); return;
+  }
+  if(a==='quick-toggle'){
+    const now=new Date(), q=state.quick, baby=getActiveBaby();
+    if(q.feedType==='breast'){
+      if(!q.active){ q.start=fmtTime(now); q.date=fmtDate(now); q.startTs=now.getTime(); q.active=true; toast('已开始母乳计时，结束时点「关」'); render(); return; }
+      const end=fmtTime(now), dur=Math.max(1,Math.round((now.getTime()-(q.startTs||now.getTime()-60000))/60000));
+      const saved=upsertEntry({babyId:baby.id,type:'feed',feedType:'breast',startTime:q.start,endTime:end,duration:dur,date:q.date,time:q.start,note:'快速记录'});
+      q.active=false; q.start='';
+      if(saved){ toast('已记录母乳 '+fmtDuration(dur)); render(); }
+      return;
+    }
+    const amt=+((document.getElementById('quickAmount')||{}).value||0);
+    if(!(amt>0)) return toast('请先填写奶粉量（ml）');
+    const saved=upsertEntry({babyId:baby.id,type:'feed',feedType:'formula',amount:amt,date:fmtDate(now),time:fmtTime(now),note:'快速记录'});
+    if(saved){ q.amount=''; toast('已记录奶粉 '+amt+'ml'); render(); }
+    return;
+  }
+  if(a==='quick-diaper'){
+    const now=new Date(), key=el.dataset.key;
+    const saved=upsertEntry({babyId:getActiveBaby().id,type:'diaper',diaperType:key,date:fmtDate(now),time:fmtTime(now),note:'快速记录'});
+    if(saved){ toast('已记录'+(DIAPER_TYPES[key]||'大小便')); render(); }
+    return;
+  }
 });
 document.addEventListener('input', e=>{
+  if(e.target.id==='quickAmount'){ state.quick.amount=e.target.value; return; }
   const f=e.target.dataset.field; if(!f||!state.form)return;
   state.form[f]=e.target.value; updateFormPreview();
 });
