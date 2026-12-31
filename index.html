@@ -120,14 +120,6 @@ input.quick-input{width:100%;text-align:left;background:#F8FAFC;border-radius:8p
 .quick-dbtn{flex:1;height:40px;border:1px solid var(--border);border-radius:10px;background:#F8FAFC;font-size:13px;font-weight:600;color:#334155;cursor:pointer}
 .quick-dbtn:active{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
 /* v3 新增样式 */
-.hour-trigger{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:1;font-size:16px;font-weight:600;cursor:pointer;padding:8px 0}
-.hour-mask{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center}
-.hour-sheet{width:100%;max-width:560px;background:#fff;border-radius:18px 18px 0 0;padding:14px 0 calc(16px + env(safe-area-inset-bottom))}
-.hour-head{display:flex;justify-content:space-between;align-items:center;padding:2px 18px 10px;font-weight:600;font-size:15px;border-bottom:1px solid #F1F5F9}
-.hour-wheel{height:220px;overflow-y:auto;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;text-align:center}
-.hour-item{height:44px;line-height:44px;scroll-snap-align:center;font-size:18px;color:var(--sub);cursor:pointer}
-.hour-spacer{height:88px}
-.hour-item.active{color:var(--primary);font-weight:700;font-size:21px}
 .summary-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .summary-nav{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .summary-arrow{width:26px;height:26px;line-height:24px;text-align:center;border:1px solid var(--border);border-radius:8px;color:var(--primary);font-size:18px;cursor:pointer;user-select:none}
@@ -599,13 +591,12 @@ function quickPanelHtml(){
 }
 
 /* ---------- 状态与渲染 ---------- */
-const state={ tab:'home', filter:'all', metric:'height', range:36, form:null, editingId:'',
+const state={ tab:'home', filter:'all', metric:'height', range:36, form:null, editingId:'', moodId:'',
   summaryRange:'day', summaryMetric:'milk', summaryOffset:{ month:0, quarter:0 }, summaryDiaper:'all',
-  hourWheel:false, hourMinute:'',
   quick:{ fold:false, feedType:'breast', active:false, start:'', date:'', amount:'', startTs:0 } };
 let toastTimer=null;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1500); }
-function go(tab){ state.tab=tab; if(tab==='record'&&!state.form)initForm(); render(); window.scrollTo(0,0); }
+function go(tab){ state.tab=tab; if(tab==='record'){ initForm(); syncMoodToForm(); } render(); window.scrollTo(0,0); }
 function renderTabbar(){
   const items=[['home','首页'],['chart','曲线'],['record','记一笔'],['baby','档案']];
   document.getElementById('tabbar').innerHTML=items.map(([k,v])=>`<div class="${state.tab===k?'active':''}" data-action="go" data-tab="${k}"><span class="ico">${k==='home'?'首':k==='chart'?'线':k==='record'?'记':'档'}</span>${v}</div>`).join('');
@@ -625,7 +616,6 @@ function render(){
       drawSummaryChart('summaryCanvas',summarySeries(entries,r,state.summaryMetric||'milk',off,state.summaryDiaper||'all'));
       bindSummarySwipe();
     }
-    if(state.tab==='record') initHourWheel();
     if(state.tab==='chart'&&baby) drawChart('growthCanvas',{metric:state.metric,maxMonth:state.range,measurements:ms,compact:false});
   });
 }
@@ -655,31 +645,45 @@ function bindSummarySwipe(){
   });
   wrap.addEventListener('mouseleave',()=>{ mx=null; });
 }
-function applyHour(h){
-  const f=state.form; if(!f)return;
-  const min=state.hourMinute||fmtTime(new Date()).split(':')[1]||'00';
-  f.time=pad(h)+':'+min;
-  state.hourWheel=false;
-  render();
-  toast('时间已设为 '+f.time);
+// 当天情况总结作为独立 note 记录保存，不写入测量/喂养等记录；沿用 v2 已有字段，新增可选字段仅在总结记录出现
+function findMoodEntry(dateStr){
+  const baby=getActiveBaby(); if(!baby||!dateStr)return null;
+  const es=getEntries(baby.id).filter(e=>e.date===dateStr&&e.type==='note'&&(+e.rating>0||(e.crying&&CRYING_LEVELS[e.crying])||e.moodSummary));
+  if(state.moodId){ const hit=es.find(e=>e.id===state.moodId); if(hit)return hit; }
+  return es[0]||null;
 }
-function initHourWheel(){
-  const wheel=document.getElementById('hourWheel'); if(!wheel)return;
-  const cur=Number(String((state.form&&state.form.time)||fmtTime(new Date())).split(':')[0])||0;
-  // 上下各 88px 占位，00~23 任意小时均可滚动居中：scrollTop = 小时 × 44
-  wheel.scrollTop=cur*44;
-  // 先完成初始滚动定位，再绑定 scroll 监听，避免定位事件误触发「选完即收起」
-  setTimeout(()=>{
-    if(!state.hourWheel||!wheel.isConnected)return;
-    let timer=null;
-    wheel.onscroll=()=>{
-      clearTimeout(timer);
-      timer=setTimeout(()=>{
-        if(!state.hourWheel)return;
-        applyHour(Math.max(0,Math.min(23,Math.round(wheel.scrollTop/44))));
-      },280);
-    };
-  },400);
+function syncMoodToForm(){
+  const f=state.form; if(!f)return;
+  const found=findMoodEntry(f.date);
+  state.moodId=found?found.id:'';
+  f.rating=found?(+found.rating||0):0;
+  f.crying=found?(found.crying||''):'';
+  f.moodSummary=found?(found.moodSummary||''):'';
+}
+function moodCardHtml(){
+  const f=state.form||{};
+  return `<div class="card" id="moodCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 class="card-title" style="margin:0">当天情况总结</h2><span class="tiny">独立保存 · 不随记录保存</span></div>
+      <div class="tiny" style="margin-bottom:6px">哭闹情况</div>
+      <div class="option-row">${Object.keys(CRYING_LEVELS).map(k=>`<span class="opt ${f.crying===k?'active':''}" data-action="set-field" data-field="crying" data-value="${k}">${CRYING_LEVELS[k]}</span>`).join('')}</div>
+      <div class="tiny" style="margin-bottom:4px">整体表现评分（1~5 星，选完即汇总到首页）</div>
+      <div class="rating-stars">${[1,2,3,4,5].map(n=>`<span class="star ${(+f.rating)>=n?'on':''}" data-action="set-rating" data-value="${n}">★</span>`).join('')}
+        <span class="tiny">${STARS_TEXT[+f.rating||0]}</span>
+        <span class="link" style="margin-left:auto;${(+f.rating>0)?'':'display:none'}" data-action="set-rating" data-value="0">清除评分</span></div>
+      <div class="row" style="border-bottom:none"><span class="label">一句话总结</span><input type="text" placeholder="选填，如：白天精神好、夜里醒两次" value="${esc(f.moodSummary||'')}" data-field="moodSummary" maxlength="200"></div>
+      <button class="btn btn-ghost" style="margin-top:8px" data-action="save-mood">${state.moodId?'更新当天情况总结':'保存当天情况总结'}</button>
+    </div>`;
+}
+// 日期切换时仅局部更新卡片状态，不重建 DOM，避免失焦 change 吞掉下一次点击
+function updateMoodCard(){
+  const box=document.getElementById('moodCard'), f=state.form;
+  if(!box||!f)return;
+  box.querySelectorAll('[data-action="set-field"][data-field="crying"]').forEach(el=>el.classList.toggle('active',el.dataset.value===f.crying));
+  box.querySelectorAll('[data-action="set-rating"]:not([data-value="0"])').forEach(el=>el.classList.toggle('on',(+f.rating)>=+el.dataset.value));
+  const txt=box.querySelector('.rating-stars .tiny'); if(txt)txt.textContent=STARS_TEXT[+f.rating||0];
+  const clear=box.querySelector('[data-action="set-rating"][data-value="0"]'); if(clear)clear.style.display=(+f.rating>0)?'':'none';
+  const inp=box.querySelector('[data-field="moodSummary"]'); if(inp)inp.value=f.moodSummary||'';
+  const btn=box.querySelector('[data-action="save-mood"]'); if(btn)btn.textContent=state.moodId?'更新当天情况总结':'保存当天情况总结';
 }
 function babyCard(baby){
   const m=fmtMonthAge(monthAge(baby.birthday,fmtDate(new Date())));
@@ -811,28 +815,13 @@ function viewRecord(){
     <div class="chips" style="padding-bottom:0">${Object.keys(TYPES).map(k=>{const t=TYPES[k];return `<span class="chip ${f.type===k?'active':''}" style="${f.type===k?`background:${t.color};border-color:${t.color}`:''}" data-action="set-type" data-type="${k}">${t.label}</span>`;}).join('')}</div>
     <div class="divider"></div>
     <div class="row"><span class="label">日期</span><input type="date" max="${fmtDate(new Date())}" value="${f.date}" data-field="date"></div>
-    <div class="row"><span class="label">时间</span><div class="hour-trigger" data-action="open-hour-wheel"><span>${esc(f.time||fmtTime(now))}</span><span class="tiny">点选小时即收起</span></div></div></div>
+    <div class="row"><span class="label">时间</span><input type="time" value="${esc(f.time||fmtTime(now))}" data-field="time"></div></div>
     <div class="card">${fields}</div>
     <div class="card"><div class="row"><span class="label">备注</span><input type="text" placeholder="选填" value="${esc(f.note)}" data-field="note" maxlength="100"></div></div>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 class="card-title" style="margin:0">当天情况总结</h2><span class="tiny">选填 · 随本条记录保存</span></div>
-      <div class="tiny" style="margin-bottom:6px">哭闹情况</div>
-      <div class="option-row">${Object.keys(CRYING_LEVELS).map(k=>`<span class="opt ${f.crying===k?'active':''}" data-action="set-field" data-field="crying" data-value="${k}">${CRYING_LEVELS[k]}</span>`).join('')}</div>
-      <div class="tiny" style="margin-bottom:4px">整体表现评分（1~5 星，选完即汇总到首页）</div>
-      <div class="rating-stars">${[1,2,3,4,5].map(n=>`<span class="star ${(+f.rating)>=n?'on':''}" data-action="set-rating" data-value="${n}">★</span>`).join('')}
-        <span class="tiny">${STARS_TEXT[+f.rating||0]}</span>
-        ${(+f.rating>0)?`<span class="link" style="margin-left:auto" data-action="set-rating" data-value="0">清除评分</span>`:''}</div>
-      <div class="row" style="border-bottom:none"><span class="label">一句话总结</span><input type="text" placeholder="选填，如：白天精神好、夜里醒两次" value="${esc(f.moodSummary||'')}" data-field="moodSummary" maxlength="200"></div>
-    </div>
+    ${moodCardHtml()}
     <button class="btn btn-primary" data-action="save-entry">保存记录</button>
     ${state.editingId?`<button class="btn btn-danger" data-action="delete-entry">删除这条记录</button>`:''}
-    <div class="disclaimer" style="margin-top:14px">依据 WS/T 423—2022《7岁以下儿童生长标准》，百分位仅作家庭记录参考</div>
-    <div class="hour-mask" id="hourMask" data-action="close-hour-wheel" style="display:${state.hourWheel?'flex':'none'}">
-      <div class="hour-sheet">
-        <div class="hour-head"><span>选择小时</span><span class="tiny">滚动或点选即自动收起</span></div>
-        <div class="hour-wheel" id="hourWheel"><div class="hour-spacer"></div>${Array.from({length:24},(_,h)=>`<div class="hour-item ${(+String(f.time||fmtTime(now)).split(':')[0]===h)?'active':''}" data-action="pick-hour" data-hour="${h}">${pad(h)} 时</div>`).join('')}<div class="hour-spacer"></div></div>
-      </div>
-    </div>`;
+    <div class="disclaimer" style="margin-top:14px">依据 WS/T 423—2022《7岁以下儿童生长标准》，百分位仅作家庭记录参考</div>`;
 }
 function updateFormPreview(){
   const f=state.form, baby=getActiveBaby();
@@ -878,12 +867,16 @@ document.addEventListener('click', e=>{
   if(a==='metric'){ state.metric=el.dataset.metric; render(); return; }
   if(a==='range'){ state.range=+el.dataset.range; render(); return; }
   if(a==='filter'){ state.filter=el.dataset.key; render(); return; }
-  if(a==='new-entry'){ state.form=defaultForm(); state.editingId=''; go('record'); return; }
+  if(a==='new-entry'){ state.form=defaultForm(); state.editingId=''; state.moodId=''; go('record'); return; }
   if(a==='edit-entry'){
     const item=getAllEntries().find(x=>x.id===el.dataset.id); if(!item)return;
     state.form=defaultForm(item.type); Object.assign(state.form,item);
     ['height','weight','head','amount','duration'].forEach(k=>{ if(state.form[k]!=null) state.form[k]=String(state.form[k]); });
-    state.editingId=item.id; go('record'); return;
+    if(!state.form.time) state.form.time=fmtTime(new Date());
+    state.editingId=item.id; state.moodId='';
+    // 编辑单条记录时不把该条历史评分带入「当天情况总结」，独立加载当天总结
+    state.form.rating=0; state.form.crying=''; state.form.moodSummary='';
+    go('record'); return;
   }
   if(a==='set-type'){ state.form.type=el.dataset.type; render(); return; }
   if(a==='set-field'){ state.form[el.dataset.field]=el.dataset.value; render(); return; }
@@ -908,18 +901,47 @@ document.addEventListener('click', e=>{
     } else if(f.type==='note'){
       entry.content=(f.content||'').trim(); if(!entry.content)return toast('请填写记录内容');
     }
-    // v3 新增可选字段：仅当用户填写时追加，旧字段与旧数据保持完全一致
-    const rt=+f.rating||0;
-    if(rt>=1&&rt<=5) entry.rating=rt;
-    if(f.crying&&CRYING_LEVELS[f.crying]) entry.crying=f.crying;
-    const ms=(f.moodSummary||'').trim();
-    if(ms) entry.moodSummary=ms;
+    // 当天情况总结已独立保存，保存其他记录时不写入 rating/crying/moodSummary；
+    // 编辑已有记录时保留其原有可选字段，若编辑的正是当天总结记录则同步表单中的最新总结
+    const prev=state.editingId?getAllEntries().find(x=>x.id===state.editingId):null;
+    if(prev){
+      if(prev.rating!=null) entry.rating=prev.rating;
+      if(prev.crying) entry.crying=prev.crying;
+      if(prev.moodSummary) entry.moodSummary=prev.moodSummary;
+    }
+    const editingMood=state.editingId&&state.editingId===state.moodId;
+    if(editingMood){
+      const rt=+f.rating||0, crying=f.crying&&CRYING_LEVELS[f.crying]?f.crying:'', ms=(f.moodSummary||'').trim();
+      if(rt>=1&&rt<=5) entry.rating=rt; else delete entry.rating;
+      if(crying) entry.crying=crying; else delete entry.crying;
+      if(ms){ entry.moodSummary=ms; if(entry.content==='当天情况总结') entry.content=ms; }
+      else delete entry.moodSummary;
+    }
     if(upsertEntry(entry)){
       toast(state.editingId?'已更新':'已保存');
-      const hasRating=entry.rating>0;
-      state.form=null; state.editingId='';
-      if(hasRating){ state.summaryRange='month'; state.summaryMetric='rating'; state.summaryOffset.month=0; }
+      state.form=null; state.editingId=''; state.moodId='';
       go('home');
+    }
+    return;
+  }
+  if(a==='save-mood'){
+    const f=state.form, baby=getActiveBaby(); if(!f||!baby)return;
+    const rt=+f.rating||0;
+    const crying=f.crying&&CRYING_LEVELS[f.crying]?f.crying:'';
+    const ms=(f.moodSummary||'').trim();
+    if(!((rt>=1&&rt<=5)||crying||ms)) return toast('请选评分/哭闹情况或填写一句话总结');
+    const old=findMoodEntry(f.date);
+    const entry=old?{...old}:{babyId:baby.id,type:'note',date:f.date,time:fmtTime(new Date()),note:'',createdAt:Date.now(),content:ms||'当天情况总结'};
+    if(rt>=1&&rt<=5) entry.rating=rt; else delete entry.rating;
+    if(crying) entry.crying=crying; else delete entry.crying;
+    if(ms){ entry.moodSummary=ms; entry.content=ms; }
+    else { delete entry.moodSummary; entry.content='当天情况总结'; }
+    const saved=upsertEntry(entry);
+    if(saved){
+      state.moodId=saved.id;
+      state.summaryRange='month'; state.summaryMetric='rating'; state.summaryOffset.month=0;
+      toast(old?'当天情况已更新':'当天情况已单独保存');
+      render();
     }
     return;
   }
@@ -960,13 +982,6 @@ document.addEventListener('click', e=>{
   if(a==='summary-diaper'){ state.summaryDiaper=el.dataset.key; render(); return; }
   if(a==='summary-shift'){ shiftSummaryPeriod(+el.dataset.dir); return; }
   if(a==='set-rating'){ if(state.form)state.form.rating=+el.dataset.value||0; render(); return; }
-  if(a==='open-hour-wheel'){
-    if(!state.form)initForm();
-    state.hourMinute=String(state.form.time||fmtTime(new Date())).split(':')[1]||fmtTime(new Date()).split(':')[1];
-    state.hourWheel=true; render(); return;
-  }
-  if(a==='pick-hour'){ applyHour(+el.dataset.hour); return; }
-  if(a==='close-hour-wheel'){ if(e.target.closest('.hour-sheet'))return; state.hourWheel=false; render(); return; }
   if(a==='quick-fold'){ state.quick.fold=!state.quick.fold; render(); return; }
   if(a==='quick-feed-type'){
     if(state.quick.active) return toast('请先点「关」结束当前母乳计时');
@@ -1029,6 +1044,7 @@ document.addEventListener('change', e=>{
   }
   const f=e.target.dataset.field; if(!f||!state.form)return;
   state.form[f]=e.target.value;
+  if(f==='date'){ syncMoodToForm(); updateMoodCard(); }
   updateFormPreview(); // 仅局部刷新预览，避免失焦重绘吞掉下一次点击
 });
 render();
